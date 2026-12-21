@@ -13,33 +13,37 @@ const CRATERS = [
 ];
 const STEP = 9.2;
 const RED = "#ff5a36";
+const DARK = { r: 1.9, opacity: 0.4 };
+
+const clamp = (v) => Math.min(1, Math.max(0, v));
+
+function craterFactor(x, y) {
+  let f = 1;
+  for (const k of CRATERS) {
+    const dx = x - k.x, dy = y - k.y;
+    const u = (dx * Math.cos(k.a) + dy * Math.sin(k.a)) / k.rx;
+    const v = (-dx * Math.sin(k.a) + dy * Math.cos(k.a)) / k.ry;
+    const d = Math.sqrt(u * u + v * v);
+    if (d < 1) f *= k.depth + (1 - k.depth) * d * d;
+    else if (d < 1.3) f *= 1.06;
+  }
+  return f;
+}
 
 const dots = [];
-const shade = [];
 for (let row = 0; row * STEP * 0.866 < SIZE; row++) {
   const y = row * STEP * 0.866;
   for (let col = 0; col * STEP < SIZE + STEP; col++) {
     const x = col * STEP + (row % 2 ? STEP / 2 : 0);
     const fromCenter = Math.hypot(x - C.x, y - C.y);
-    const fromBite = Math.hypot(x - BITE.x, y - BITE.y);
-    if (fromCenter > C.r) continue;
-    if (fromBite < BITE.r) {
-      if (fromCenter <= C.r - 2) shade.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.05"/>`);
-      continue;
-    }
-    const light = Math.min(1, (fromBite - BITE.r) / 46);
-    const rim = Math.min(1, (C.r - fromCenter) / 10);
-    let r = (0.9 + 3.3 * Math.pow(light, 0.7)) * (0.55 + 0.45 * rim);
-    for (const k of CRATERS) {
-      const dx = x - k.x, dy = y - k.y;
-      const u = (dx * Math.cos(k.a) + dy * Math.sin(k.a)) / k.rx;
-      const v = (-dx * Math.sin(k.a) + dy * Math.cos(k.a)) / k.ry;
-      const d = Math.sqrt(u * u + v * v);
-      if (d < 1) r *= k.depth + (1 - k.depth) * d * d;
-      else if (d < 1.3) r *= 1.06;
-    }
-    if (r < 0.7) continue;
-    dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}"/>`);
+    if (fromCenter > C.r - 1) continue;
+    const past = Math.hypot(x - BITE.x, y - BITE.y) - BITE.r;
+    const light = clamp(past / 46);
+    const opacity = DARK.opacity + (1 - DARK.opacity) * clamp((past + 4) / 18);
+    const rim = 0.6 + 0.4 * clamp((C.r - fromCenter) / 10);
+    const r = (DARK.r + 2.4 * Math.pow(light, 0.7)) * rim * craterFactor(x, y);
+    const o = opacity < 1 ? ` fill-opacity="${opacity.toFixed(2)}"` : "";
+    dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}"${o}/>`);
   }
 }
 
@@ -47,10 +51,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE
 <g fill="${RED}">
 ${dots.join("\n")}
 </g>
-<g fill="${RED}" opacity="0.28">
-${shade.join("\n")}
-</g>
 </svg>
 `;
 fs.writeFileSync(new URL("../public/logo.svg", import.meta.url), svg);
-console.log(`${dots.length} lit dots, ${shade.length} shade dots`);
+console.log(`${dots.length} dots`);
