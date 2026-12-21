@@ -56,4 +56,4 @@ ${dots.join("\n")}
 }
 
 build({ step: 9.2, dark: { r: 0.25, opacity: 0.55 }, file: "logo.svg" });
-build({ step: 22, dark: { r: 0.3, opacity: 0.62 }, file: "favicon.svg", craters: false });
+build({ step: 16, dark: { r: 0.31, opacity: 0.62 }, file: "favicon.svg", craters: false });
