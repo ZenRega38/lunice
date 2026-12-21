@@ -184,7 +184,7 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 .diagram-h .node text { font-size: 11px; text-anchor: middle; }
 .diagram .step-label { fill: var(--stamp); font: 500 12px var(--mono); letter-spacing: 0.1em; }
 .flow-steps { display: grid; }
-.step { min-height: 72svh; display: grid; align-content: center; gap: 14px; opacity: 0.25; transition: opacity 0.7s var(--ease); }
+.step { min-height: 48svh; display: grid; align-content: center; gap: 14px; opacity: 0.25; transition: opacity 0.7s var(--ease); }
 .step.active { opacity: 1; }
 .step p { margin: 0; color: var(--muted); max-width: 34em; }
 .step p.num { color: var(--stamp); }
@@ -224,11 +224,16 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
   .diagram:not(.diagram-h) { display: none; }
   .diagram-h { display: block; width: 100%; max-width: 420px; height: 60px; margin: 0 auto; }
   .flow-steps h2 { margin: 28px 0 8px; }
-  .step { min-height: 46svh; opacity: 0.35; padding: 32px 0; border-top: 1px solid var(--rule); }
+  .step { min-height: 0; opacity: 0.35; padding: 36px 0; border-top: 1px solid var(--rule); }
   .code { font-size: 11.5px; }
   .stats { gap: 20px 32px; }
   .foot-word { font-size: 25vw; }
   .chart { height: 140px; gap: 2px; }
+  .live, .flow, .block { padding-block: 56px; }
+  .live { gap: 36px; }
+  .rows.wide .row { flex-direction: column; align-items: flex-start; gap: 2px; padding-bottom: 10px; border-bottom: 1px dotted var(--faint); }
+  .rows.wide .row::after { display: none; }
+  .rows.wide .row dd { text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -239,3 +244,5 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 
 .plain { margin: -16px 0 40px; max-width: 34em; padding-left: 16px; border-left: 2px solid var(--stamp); color: var(--ink); font-size: 14px; }
 .step .btn { justify-self: start; }
+
+.loop h2 { font-size: clamp(28px, 2.7vw, 40px); }

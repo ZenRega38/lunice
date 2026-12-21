@@ -1,6 +1,15 @@
 const HORIZON = "https://horizon.stellar.org";
 const EXAMPLE_TX = "4ef50abcafe27312aec5f7697bdce7fd89dd8c7a4d8a68a78fe58c2f0d87df7f";
 const USDC_DECIMALS = 7;
+const EXAMPLE_FALLBACK = {
+  ok: true,
+  ledger: 66106173,
+  closedAt: "2026-12-21T03:04:08Z",
+  transfers: [
+    { from: "GBOT34TBVIIOXU3YIWU4ZA7H44EIXTUCHMNB6J5QMRKSU3M4R3HCDPLR", to: "CA6PUJLBYKZKUEKLZJMKBZLEKP2OTHANDEOWSFF44FTSYLKQPIICCJBE", amount: "140.6630321", asset: "USDC" },
+    { from: "CA6PUJLBYKZKUEKLZJMKBZLEKP2OTHANDEOWSFF44FTSYLKQPIICCJBE", to: "GBOT34TBVIIOXU3YIWU4ZA7H44EIXTUCHMNB6J5QMRKSU3M4R3HCDPLR", amount: "1224.7693123", asset: "XLM" },
+  ],
+};
 const BARS = 40;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -176,28 +185,25 @@ function drawBarcode(hash) {
 async function loadExample() {
   $("r-hash").textContent = short(EXAMPLE_TX, 6, 6);
   drawBarcode(EXAMPLE_TX);
-  let ok = false;
+  let receipt = EXAMPLE_FALLBACK;
   try {
-    const [tx, ops] = await Promise.all([
-      fetch(`${HORIZON}/transactions/${EXAMPLE_TX}`).then((r) => r.json()),
-      fetch(`${HORIZON}/transactions/${EXAMPLE_TX}/operations?limit=50`).then((r) => r.json()),
-    ]);
-    $("r-ledger").textContent = fmtNum(tx.ledger);
-    $("r-closed").textContent = fmtTime(tx.created_at);
+    const get = (path) => fetch(`${HORIZON}${path}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+    const [tx, ops] = await Promise.all([get(`/transactions/${EXAMPLE_TX}`), get(`/transactions/${EXAMPLE_TX}/operations?limit=50`)]);
     const transfers = [];
     for (const op of ops._embedded.records) {
       for (const c of op.asset_balance_changes ?? []) if (c.type === "transfer") transfers.push({ ...c, asset: c.asset_code ?? "XLM" });
       if (op.type === "payment") transfers.push({ from: op.from, to: op.to, amount: op.amount, asset: op.asset_code ?? "XLM" });
     }
-    $("r-transfers").innerHTML = transfers
-      .map((t) => `<li class="p"><span class="t-amt">${fmtNum(t.amount, 7)}<small>${t.asset}</small></span><span class="t-path"><b>${short(t.from)}</b> → <b>${short(t.to)}</b></span></li>`)
-      .join("");
-    ok = tx.successful === true;
-    $("r-status").textContent = ok ? "PAID" : "FAILED";
-    $("r-status").className = `r-status ${ok ? "ok" : "bad"}`;
-  } catch {
-    $("r-status").textContent = "offline";
-  }
+    receipt = { ok: tx.successful === true, ledger: tx.ledger, closedAt: tx.created_at, transfers };
+  } catch {}
+  const ok = receipt.ok;
+  $("r-ledger").textContent = fmtNum(receipt.ledger);
+  $("r-closed").textContent = fmtTime(receipt.closedAt);
+  $("r-transfers").innerHTML = receipt.transfers
+    .map((t) => `<li class="p"><span class="t-amt">${fmtNum(t.amount, 7)}<small>${t.asset}</small></span><span class="t-path"><b>${short(t.from)}</b> → <b>${short(t.to)}</b></span></li>`)
+    .join("");
+  $("r-status").textContent = ok ? "PAID" : "FAILED";
+  $("r-status").className = `r-status ${ok ? "ok" : "bad"}`;
   await wait(calm ? 0 : 900);
   for (const el of document.querySelectorAll(".receipt .p")) {
     el.classList.add("on");
