@@ -10,3 +10,6 @@ mainnet-read-only.txt
 mainnet-run.txt
 ledgers/
 *.secret
+
+.vercel
+.env*
