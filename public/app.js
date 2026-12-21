@@ -306,7 +306,7 @@ document.querySelectorAll("[data-copy]").forEach((btn) =>
 
 function startMoon(canvas) {
   const ctx = canvas.getContext("2d");
-  const light = (() => { const v = [-0.74, 0.36, 0.48]; const l = Math.hypot(...v); return v.map((c) => c / l); })();
+  const light = (() => { const v = [-0.86, 0.34, -0.3]; const l = Math.hypot(...v); return v.map((c) => c / l); })();
   let seed = 7;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
   const spot = (lat, lon, size, depth) => ({ v: [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)], cos: Math.cos(size), size, depth });
@@ -345,8 +345,8 @@ function startMoon(canvas) {
         const lit = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2]);
         const body = [nx * ca - nz * sa, ny, nx * sa + nz * ca];
         const rim = 0.6 + 0.4 * Math.min(1, (1 - Math.sqrt(rr)) * 9);
-        const r = step * (0.25 + 0.27 * Math.pow(Math.min(1, lit * 1.6), 0.7)) * rim * texture(body);
-        const a = 0.55 + 0.45 * Math.min(1, lit * 6);
+        const r = step * (0.25 + 0.27 * Math.pow(Math.min(1, lit * 2.2), 0.7)) * rim * texture(body);
+        const a = 0.55 + 0.45 * Math.min(1, lit * 8);
         ctx.fillStyle = `rgba(255,90,54,${a.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
