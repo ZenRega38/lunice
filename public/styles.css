@@ -246,3 +246,4 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 .step .btn { justify-self: start; }
 
 .loop h2 { font-size: clamp(28px, 2.7vw, 40px); }
+.loop .rows.wide { align-self: center; }
