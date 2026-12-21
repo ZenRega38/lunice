@@ -212,31 +212,35 @@ async function loadExample() {
 }
 loadExample();
 
-const NODE_Y = [60, 200, 330, 460];
+const DIAGRAMS = [
+  { svg: $("diagram"), at: (n) => `translateY(${[60, 200, 330, 460][n]}px)` },
+  { svg: $("diagram-h"), at: (n) => `translateX(${[24, 128, 232, 336][n]}px)` },
+];
 const STEPS = [
   { path: [0, 1], color: "", label: "POST /paid" },
   { path: [1, 0], color: "red", label: "402 + terms" },
   { path: [0, 1, 2, 3], color: "", label: "signed $0.01" },
   { path: [3, 1, 0], color: "", label: "200 receipt" },
 ];
-const packet = $("packet");
-let packetAnim;
+let packetAnims = [];
 function setStep(i) {
   document.querySelectorAll(".step").forEach((s) => s.classList.toggle("active", Number(s.dataset.step) === i));
   const { path, color, label } = STEPS[i];
-  document.querySelectorAll(".diagram .node").forEach((n) => n.classList.toggle("lit", path.includes(Number(n.dataset.n))));
-  document.querySelectorAll(".diagram .edges line").forEach((l, k) => {
-    const lit = path.some((n, j) => j > 0 && Math.min(n, path[j - 1]) === k && Math.abs(n - path[j - 1]) === 1);
-    l.classList.toggle("lit", lit);
-  });
   $("step-label").textContent = label;
-  packet.setAttribute("class", `packet ${color}`);
-  packetAnim?.cancel();
-  if (calm) return;
-  const frames = path.map((n, j) => ({ transform: `translateY(${NODE_Y[n]}px)`, opacity: j === 0 ? 0 : 1, offset: j / (path.length - 1) }));
-  frames.push({ transform: `translateY(${NODE_Y[path.at(-1)]}px)`, opacity: 0 });
-  frames.forEach((f, j) => (f.offset = j / (frames.length - 1)));
-  packetAnim = packet.animate(frames, { duration: 900 * path.length, iterations: Infinity, easing: "cubic-bezier(0.65,0,0.35,1)" });
+  packetAnims.forEach((a) => a.cancel());
+  packetAnims = DIAGRAMS.map(({ svg, at }) => {
+    svg.querySelectorAll(".node").forEach((n) => n.classList.toggle("lit", path.includes(Number(n.dataset.n))));
+    svg.querySelectorAll(".edges line").forEach((l, k) => {
+      l.classList.toggle("lit", path.some((n, j) => j > 0 && Math.min(n, path[j - 1]) === k && Math.abs(n - path[j - 1]) === 1));
+    });
+    const packet = svg.querySelector(".packet");
+    packet.setAttribute("class", `packet ${color}`);
+    if (calm) return { cancel() {} };
+    const frames = path.map((n, j) => ({ transform: at(n), opacity: j === 0 ? 0 : 1 }));
+    frames.push({ transform: at(path.at(-1)), opacity: 0 });
+    frames.forEach((f, j) => (f.offset = j / (frames.length - 1)));
+    return packet.animate(frames, { duration: 900 * path.length, iterations: Infinity, easing: "cubic-bezier(0.65,0,0.35,1)" });
+  });
 }
 const stepWatch = new IntersectionObserver(
   (entries) => entries.forEach((e) => e.isIntersecting && setStep(Number(e.target.dataset.step))),
