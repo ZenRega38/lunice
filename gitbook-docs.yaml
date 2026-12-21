@@ -1,0 +1,12 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: Lunice
+  structure:
+    - type: space
+      key: lunice-docs
+      title: Lunice
+      path: lunice
+      default: true
+      content:
+        directory: ./docs/gitbook
+        language: en

@@ -1,4 +1,4 @@
-root: ./docs/gitbook/
+root: ./
 
 structure:
   readme: README.md
