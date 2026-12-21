@@ -312,11 +312,10 @@ function startMoon(canvas) {
   const light = unit([-0.86, 0.34, -0.3]);
   let seed = 7;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  const spot = (v, size, depth, dentBoost = 1) => ({ v, size, depth, dentBoost });
+  const spot = (v, size, depth, dentBoost = 1) => ({ v, size, depth, dentBoost, near: Math.cos(size * 1.4) });
   const fromLatLon = (lat, lon) => [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
   const spots = [spot(fromLatLon(0.35, 0.4), 0.42, 0.72), spot(fromLatLon(-0.3, 2.3), 0.5, 0.74), spot(fromLatLon(0.1, 4.2), 0.36, 0.76)];
   for (let i = 0; i < 22; i++) spots.push(spot(fromLatLon(Math.asin(rnd() * 1.8 - 0.9), rnd() * TAU), 0.06 + rnd() * 0.16, 0.45 + rnd() * 0.3));
-  const base = spots.length;
   const terrain = (b) =>
     0.5 + 0.22 * Math.sin(4.1 * b[0] + 1.3) * Math.cos(3.7 * b[1] - 0.4) + 0.16 * Math.sin(6.3 * b[2] + 3.1 * b[0] + 2.2) + 0.12 * Math.cos(9.1 * b[1] + 5.3 * b[2]);
 
@@ -335,7 +334,9 @@ function startMoon(canvas) {
   function texture(b) {
     let f = 0.78 + 0.44 * terrain(b), dent = 0;
     for (const s of spots) {
-      const d = Math.acos(Math.min(1, b[0] * s.v[0] + b[1] * s.v[1] + b[2] * s.v[2])) / s.size;
+      const dot = b[0] * s.v[0] + b[1] * s.v[1] + b[2] * s.v[2];
+      if (dot < s.near) continue;
+      const d = Math.acos(Math.min(1, dot)) / s.size;
       if (d < 1) {
         f *= s.depth + (1 - s.depth) * d * d * d;
         dent = Math.max(dent, (1 - d) * s.dentBoost);
@@ -425,7 +426,6 @@ function startMoon(canvas) {
     const nx = (x - c) / R, ny = (y - c) / R;
     const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
     spots.push(spot(unit(toBody(nx, ny, nz)), 0.13 + rnd() * 0.09, 0.18 + rnd() * 0.15, 1.4));
-    if (spots.length > base + 40) spots.splice(base, 1);
     shake = 5;
     wave = { t: now, x, y };
     const out = Math.atan2(y - c, x - c);
