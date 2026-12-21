@@ -318,7 +318,7 @@ function startMoon(canvas) {
     size = canvas.clientWidth;
     canvas.width = canvas.height = size * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    step = size / 27.8;
+    step = size / 33;
   }
   const terrain = (b) =>
     0.5 + 0.22 * Math.sin(4.1 * b[0] + 1.3) * Math.cos(3.7 * b[1] - 0.4) + 0.16 * Math.sin(6.3 * b[2] + 3.1 * b[0] + 2.2) + 0.12 * Math.cos(9.1 * b[1] + 5.3 * b[2]);
