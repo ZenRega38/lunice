@@ -1,6 +1,6 @@
 # Quickstart for agents
 
-You need a Stellar account with a USDC trustline and a little USDC. No XLM is needed for fees: the facilitator pays them.
+You need a Stellar account with a USDC trustline and a little USDC. No XLM is needed for fees, because the facilitator pays them.
 
 ## Node
 

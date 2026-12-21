@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lunice · receipts for agent payments on Stellar</title>
-  <meta name="description" content="Send a Stellar transaction hash and pay one cent in USDC over x402. Lunice reads the ledger and returns a receipt: PAID, FAILED or NOT_FOUND.">
+  <meta name="description" content="Send a Stellar transaction hash and pay one cent in USDC over x402. Lunice reads the ledger and returns a receipt that says PAID, FAILED or NOT_FOUND.">
   <meta name="theme-color" content="#0b0c0e">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Crect x='5' y='9' width='22' height='14' rx='2' fill='none' stroke='%23ff5a36' stroke-width='2.5' transform='rotate(-8 16 16)'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,10 +42,10 @@
         </h1>
         <p class="lede rise" style="--d:3">
           Send a Stellar transaction hash and pay one cent in USDC. Lunice reads the ledger and returns a receipt
-          your agent can act on: <code>PAID</code>, <code>FAILED</code> or <code>NOT_FOUND</code>.
+          your agent can act on, marked <code>PAID</code>, <code>FAILED</code> or <code>NOT_FOUND</code>.
         </p>
         <p class="plain rise" style="--d:4">
-          In plain words: it is like asking a bank whether a transfer cleared, except the bank is a public ledger,
+          In plain words, it is like asking a bank whether a transfer cleared, except the bank is a public ledger,
           the one asking is software, and the answer costs a cent.
         </p>
         <div class="actions rise" style="--d:5">
@@ -143,7 +143,7 @@
         <article class="step" data-step="1" id="bill">
           <p class="num">02 · the bill</p>
           <h3>Lunice answers 402</h3>
-          <p>The terms travel in a <code>PAYMENT-REQUIRED</code> header, base64 JSON any x402 client can read. Wasit's checks X402-01 to 05 read exactly this. Fetch it from this server:</p>
+          <p>The terms travel in a <code>PAYMENT-REQUIRED</code> header, base64 JSON any x402 client can read. Wasit's checks X402-01 to 05 read exactly this. Try it on this server.</p>
           <button class="btn small" id="ask-bill" type="button">Ask for the bill</button>
           <dl class="rows bill-rows" id="bill-rows"></dl>
           <p class="bill-status" id="bill-status"></p>
@@ -156,7 +156,7 @@
         <article class="step" data-step="3">
           <p class="num">04 · receipt</p>
           <h3>Lunice reads the ledger</h3>
-          <p>It looks the hash up on Horizon and returns <code>200</code> with the receipt. A malformed hash gets <code>400</code>, and a <code>400</code> is never settled, so a refused request costs nothing. A hash the ledger has never seen still costs a cent: <code>NOT_FOUND</code> is an answer.</p>
+          <p>It looks the hash up on Horizon and returns <code>200</code> with the receipt. A malformed hash gets <code>400</code>, and a <code>400</code> is never settled, so a refused request costs nothing. A hash the ledger has never seen still costs a cent, because <code>NOT_FOUND</code> is an answer too.</p>
         </article>
       </div>
     </section>
@@ -201,7 +201,7 @@
 
   <footer class="foot" id="foot">
     <p class="foot-word" aria-label="lunice"><span>l</span><span>u</span><span>n</span><span>i</span><span>c</span><span>e</span></p>
-    <p class="foot-def" data-reveal>From <i>lunas</i>, Indonesian for paid in full: the word a shopkeeper stamps on your receipt once you've settled.</p>
+    <p class="foot-def" data-reveal>From <i>lunas</i>, Indonesian for paid in full. It is the word a shopkeeper stamps on your receipt once you've settled.</p>
     <p class="foot-meta" data-reveal>
       Built for Wasit Labs' <i>Build a Mini Agent</i> program on Stellar, December 2026.
       <a href="https://github.com/wasit-labs/wasit">Wasit</a> ·

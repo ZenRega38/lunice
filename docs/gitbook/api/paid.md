@@ -15,7 +15,7 @@
 
 ## Response `200`
 
-A real receipt: the payment Wasit made to Lunice during its own test run.
+This is a real receipt, for the payment Wasit made to Lunice during its own test run.
 
 ```json
 {

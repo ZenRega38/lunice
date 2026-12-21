@@ -11,11 +11,11 @@ One request, paid on the second try.
 
 ## When you are not charged
 
-The payment middleware settles only answers below `400`. Lunice checks the request after the payment is verified, so:
+The payment middleware settles only answers below `400`. Lunice checks the request after the payment is verified, which means
 
 - a `tx` that is not 64 hex characters gets `400`, and the payment is not settled;
 - an unreachable Horizon gets `503`, and the payment is not settled.
 
-A hash the ledger has never seen still costs a cent. `NOT_FOUND` is an answer: the payment did not land.
+A hash the ledger has never seen still costs a cent. `NOT_FOUND` is an answer too, since it tells you the payment did not land.
 
 Wasit's check X402-11 proves this on every run. It sends a valid payment with a request Lunice must refuse, then watches the chain until the authorization expires.

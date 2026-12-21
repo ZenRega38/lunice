@@ -2,14 +2,14 @@
 
 **Did the payment really land?** Receipts for agent payments on Stellar, sold over x402.
 
-Send a Stellar transaction hash and pay $0.01 in USDC. Lunice reads the ledger and returns a receipt:
+Send a Stellar transaction hash and pay $0.01 in USDC. Lunice reads the ledger and returns a receipt that says
 `PAID`, `FAILED` or `NOT_FOUND`, with the ledger, the time it closed and every transfer inside it.
 
 - Live: https://lunice.vercel.app
 - Docs: https://lunice.gitbook.io/docs
 - API: `POST https://lunice.vercel.app/paid` · [openapi.json](https://lunice.vercel.app/openapi.json) · [llms.txt](https://lunice.vercel.app/llms.txt)
 
-The name comes from *lunas*, Indonesian for "paid in full": the word a shopkeeper stamps on your receipt.
+The name comes from *lunas*, Indonesian for "paid in full", the word a shopkeeper stamps on your receipt.
 
 ## Try it
 

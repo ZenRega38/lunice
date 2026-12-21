@@ -2,9 +2,9 @@
 
 **Did the payment really land?** Lunice answers that for software.
 
-Send it a Stellar transaction hash and pay one cent in USDC over [x402](https://developers.stellar.org/docs/build/agentic-payments/x402). Lunice reads the ledger and returns a receipt: `PAID`, `FAILED` or `NOT_FOUND`, with the ledger number, the time it closed and every transfer inside it.
+Send it a Stellar transaction hash and pay one cent in USDC over [x402](https://developers.stellar.org/docs/build/agentic-payments/x402). Lunice reads the ledger and returns a receipt that says `PAID`, `FAILED` or `NOT_FOUND`, along with the ledger number, the time it closed and every transfer inside it.
 
-In plain words: it is like asking a bank whether a transfer cleared, except the bank is a public ledger, the one asking is software, and the answer costs a cent.
+In plain words, it is like asking a bank whether a transfer cleared, except the bank is a public ledger, the one asking is software, and the answer costs a cent.
 
 ## Who it is for
 
