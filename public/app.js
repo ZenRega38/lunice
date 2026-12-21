@@ -285,3 +285,21 @@ async function askBill() {
   }
 }
 $("ask-bill").addEventListener("click", askBill);
+
+document.querySelectorAll("[data-copy]").forEach((btn) =>
+  btn.addEventListener("click", async () => {
+    const text = $(btn.dataset.copy).innerText;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.append(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    btn.textContent = "copied";
+    btn.classList.add("done");
+    setTimeout(() => { btn.textContent = "copy"; btn.classList.remove("done"); }, 1600);
+  }),
+);

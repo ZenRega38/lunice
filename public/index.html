@@ -167,7 +167,9 @@
         <h2>Wrap fetch once</h2>
         <p>Any x402 client works. In Node, every 402 is then paid for you. Keep the secret key in the environment, never in code.</p>
       </div>
-      <pre class="code" data-reveal><code><span class="k">import</span> { wrapFetchWithPaymentFromConfig } <span class="k">from</span> <span class="s">"@x402/fetch"</span>;
+      <div class="code-wrap" data-reveal>
+        <button class="copy" type="button" data-copy="agent-code">copy</button>
+        <pre class="code" id="agent-code"><code><span class="k">import</span> { wrapFetchWithPaymentFromConfig } <span class="k">from</span> <span class="s">"@x402/fetch"</span>;
 <span class="k">import</span> { createEd25519Signer } <span class="k">from</span> <span class="s">"@x402/stellar"</span>;
 <span class="k">import</span> { ExactStellarScheme } <span class="k">from</span> <span class="s">"@x402/stellar/exact/client"</span>;
 
@@ -182,6 +184,7 @@
   body: JSON.stringify({ tx: hash }),
 });
 <span class="k">const</span> receipt = <span class="k">await</span> res.json(); <span class="c">// { status: "PAID", transfers: [...], ledger, closedAt }</span></code></pre>
+      </div>
     </section>
 
     <section class="block loop">
