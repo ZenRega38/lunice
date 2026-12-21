@@ -215,9 +215,15 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
   .stamp { right: -4px; top: 74px; width: 60%; }
   .nav a:not(:last-child) { display: none; }
   .hide-sm { display: none; }
-  .flow-visual { top: 56px; height: 38svh; z-index: 1; background: linear-gradient(var(--bg) 80%, transparent); }
-  .diagram { max-height: 100%; }
-  .step { min-height: 60svh; }
+  .top { gap: 14px; }
+  .ticker > span:nth-child(2), .ticker > .sep:nth-child(3) { display: none; }
+  .flow { gap: 0; }
+  .flow-visual { display: none; }
+  .flow-steps h2 { margin-bottom: 8px; }
+  .step { min-height: 0; opacity: 1; padding: 32px 0; border-top: 1px solid var(--rule); }
+  .code { font-size: 11.5px; }
+  .stats { gap: 20px 32px; }
+  .foot-word { font-size: 25vw; }
   .chart { height: 140px; gap: 2px; }
 }
 
@@ -228,3 +234,4 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 }
 
 .plain { margin: -16px 0 40px; max-width: 34em; padding-left: 16px; border-left: 2px solid var(--stamp); color: var(--ink); font-size: 14px; }
+.step .btn { justify-self: start; }
