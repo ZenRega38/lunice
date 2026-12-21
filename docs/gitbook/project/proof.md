@@ -26,4 +26,4 @@ Wasit 0.8.0, 2026-12-21. X402-06 settled one payment of 0.01 USDC: [stellar.expe
 
 ## Stellar mainnet, read-only checks
 
-X402-01 to X402-05 against the mainnet seller, in the job "Wasit (mainnet, read-only)" of the [Actions tab](https://github.com/ZenRega38/lunice/actions).
+X402-01 to X402-05 against the mainnet seller pass, 5 of 5, from the terminal on 2026-12-21 and in the job "Wasit (mainnet, read-only)" of the [Actions tab](https://github.com/ZenRega38/lunice/actions).

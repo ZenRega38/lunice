@@ -76,7 +76,52 @@ Lunice then wrote a receipt for the X402-06 payment Wasit made to it, and return
 
 ## 2. Stellar mainnet, read-only checks (X402-01 to X402-05)
 
-Pending until the mainnet receiving address is set.
+The seller ran on mainnet in one terminal, with the OpenZeppelin mainnet key in the shell, and Wasit read it from a second terminal. Nothing was signed or paid.
+
+```bash
+read -rs OZ_API_KEY; export OZ_API_KEY
+X402_NETWORK=stellar:pubnet npm start
+```
+
+```text
+seller: facilitator OpenZeppelin (Built on Stellar), https://channels.openzeppelin.com/x402: stellar:pubnet exact, x402 v2, fees sponsored: yes
+seller ready on http://127.0.0.1:4414/paid (POST, $0.01, stellar:pubnet, lifetime 60 s); payTo GBIU4CHA26FC74V63GMOP2KUBZ377OTPTO5LWKZLCNMFGQGZ6NNFTUWY
+```
+
+```bash
+npx -y @wasit-dev/cli@0.8.0 run --read-only --env mainnet 2>&1 | tee mainnet-read-only.txt
+```
+
+Run on 2026-12-21 at 05:50 UTC. Output without the `npm warn` lines:
+
+```text
+Environment mainnet: http://127.0.0.1:4414
+Network: stellar:pubnet (mainnet)
+RPC: https://mainnet.sorobanrpc.com (origin only)
+Per-run cap: $1
+Endpoints: 1
+  paid  x402  POST /paid
+Tier: read-only. The payment checks were not run, and nothing was signed.
+
+paid  x402  POST /paid: conformant
+  PASS  X402-01  402 Response Status
+        Server responded with 402 as required.
+  PASS  X402-02  Payment Header Present
+        Payment header found.
+  PASS  X402-03  Header Payload Decodable
+        Header decoded to valid JSON.
+  PASS  X402-04  Required Fields Present
+        All required v2 fields present.
+  PASS  X402-05  Network Identifier Valid
+        Network identifier "stellar:pubnet" is valid.
+  SKIP  X402-06, X402-07, X402-08, X402-09, X402-10, X402-11
+        Skipped: the read-only tier makes no payment and signs nothing; this check needs a payer key and the payment tier
+
+Summary: 1 graded.
+Result: 1 graded (exit 0).
+```
+
+The same checks run in GitHub Actions on every push to `main`, in the job "Wasit (mainnet, read-only)".
 
 ## What was confusing, slow or missing
 
