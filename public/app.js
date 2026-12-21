@@ -320,16 +320,20 @@ function startMoon(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     step = size / 27.8;
   }
+  const terrain = (b) =>
+    0.5 + 0.22 * Math.sin(4.1 * b[0] + 1.3) * Math.cos(3.7 * b[1] - 0.4) + 0.16 * Math.sin(6.3 * b[2] + 3.1 * b[0] + 2.2) + 0.12 * Math.cos(9.1 * b[1] + 5.3 * b[2]);
   function texture(b) {
-    let f = 1;
+    let f = 0.78 + 0.44 * terrain(b);
+    let dent = 0;
     for (const s of spots) {
       const c = b[0] * s.v[0] + b[1] * s.v[1] + b[2] * s.v[2];
-      if (c > s.cos) {
-        const d = Math.acos(Math.min(1, c)) / s.size;
-        f *= s.depth + (1 - s.depth) * d * d;
-      }
+      const d = Math.acos(Math.min(1, c)) / s.size;
+      if (d < 1) {
+        f *= s.depth + (1 - s.depth) * d * d * d;
+        dent = Math.max(dent, 1 - d);
+      } else if (d < 1.4) f *= 1 + 0.16 * (1 - Math.abs(d - 1.18) / 0.22);
     }
-    return f;
+    return { f, dent };
   }
   function draw() {
     ctx.clearRect(0, 0, size, size);
@@ -344,8 +348,11 @@ function startMoon(canvas) {
         const nz = Math.sqrt(1 - rr);
         const lit = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2]);
         const body = [nx * ca - nz * sa, ny, nx * sa + nz * ca];
+        const { f, dent } = texture(body);
+        const edge = 0.985 - 0.05 * (terrain(body) - 0.5) - 0.16 * dent;
+        if (rr > edge) continue;
         const rim = 0.6 + 0.4 * Math.min(1, (1 - Math.sqrt(rr)) * 9);
-        const r = step * (0.25 + 0.27 * Math.pow(Math.min(1, lit * 2.2), 0.7)) * rim * texture(body);
+        const r = step * (0.25 + 0.27 * Math.pow(Math.min(1, lit * 2.2), 0.7)) * rim * f;
         const a = 0.55 + 0.45 * Math.min(1, lit * 8);
         ctx.fillStyle = `rgba(255,90,54,${a.toFixed(3)})`;
         ctx.beginPath();

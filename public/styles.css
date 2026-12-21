@@ -205,7 +205,7 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 
 /* footer */
 .foot { border-top: 1px solid var(--rule); padding: clamp(64px, 9vw, 120px) var(--gutter) 48px; max-width: 1240px; margin: 0 auto; overflow: hidden; }
-.foot-word { margin: 0; font: 800 clamp(88px, 21vw, 300px)/0.82 var(--display); letter-spacing: -0.055em; color: var(--stamp); display: flex; overflow: hidden; padding-bottom: 0.04em; }
+.foot-word { margin: 0; padding-right: 0.08em; font: 800 clamp(88px, 21vw, 300px)/0.82 var(--display); letter-spacing: -0.055em; color: var(--stamp); display: flex; overflow: hidden; padding-bottom: 0.04em; }
 .foot-word span { display: inline-block; transform: translateY(100%); transition: transform 1.2s var(--ease); transition-delay: calc(var(--i) * 70ms); }
 .foot.in .foot-word span { transform: none; }
 .foot-def { margin: 32px 0 48px; font-size: 18px; max-width: 32em; }
