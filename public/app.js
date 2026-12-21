@@ -303,3 +303,72 @@ document.querySelectorAll("[data-copy]").forEach((btn) =>
     setTimeout(() => { btn.textContent = "copy"; btn.classList.remove("done"); }, 1600);
   }),
 );
+
+function startMoon(canvas) {
+  const ctx = canvas.getContext("2d");
+  const light = (() => { const v = [-0.74, 0.36, 0.48]; const l = Math.hypot(...v); return v.map((c) => c / l); })();
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  const spot = (lat, lon, size, depth) => ({ v: [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)], cos: Math.cos(size), size, depth });
+  const spots = [spot(0.35, 0.4, 0.42, 0.72), spot(-0.3, 2.3, 0.5, 0.74), spot(0.1, 4.2, 0.36, 0.76)];
+  for (let i = 0; i < 22; i++) spots.push(spot(Math.asin(rnd() * 1.8 - 0.9), rnd() * Math.PI * 2, 0.06 + rnd() * 0.16, 0.45 + rnd() * 0.3));
+  let size, dpr, step, running = false, angle = 0, last = 0;
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    size = canvas.clientWidth;
+    canvas.width = canvas.height = size * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    step = size / 27.8;
+  }
+  function texture(b) {
+    let f = 1;
+    for (const s of spots) {
+      const c = b[0] * s.v[0] + b[1] * s.v[1] + b[2] * s.v[2];
+      if (c > s.cos) {
+        const d = Math.acos(Math.min(1, c)) / s.size;
+        f *= s.depth + (1 - s.depth) * d * d;
+      }
+    }
+    return f;
+  }
+  function draw() {
+    ctx.clearRect(0, 0, size, size);
+    const R = size * 0.47, cx = size / 2, cy = size / 2;
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    for (let row = 0; row * step * 0.866 < size; row++) {
+      const y = row * step * 0.866;
+      for (let col = 0; col * step < size + step; col++) {
+        const x = col * step + (row % 2 ? step / 2 : 0);
+        const nx = (x - cx) / R, ny = (y - cy) / R, rr = nx * nx + ny * ny;
+        if (rr > 0.985) continue;
+        const nz = Math.sqrt(1 - rr);
+        const lit = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2]);
+        const body = [nx * ca - nz * sa, ny, nx * sa + nz * ca];
+        const rim = 0.6 + 0.4 * Math.min(1, (1 - Math.sqrt(rr)) * 9);
+        const r = step * (0.25 + 0.27 * Math.pow(Math.min(1, lit * 1.6), 0.7)) * rim * texture(body);
+        const a = 0.55 + 0.45 * Math.min(1, lit * 6);
+        ctx.fillStyle = `rgba(255,90,54,${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  function frame(t) {
+    if (!running) return;
+    if (last) angle += ((t - last) / 1000) * ((Math.PI * 2) / 40);
+    last = t;
+    draw();
+    requestAnimationFrame(frame);
+  }
+  resize();
+  draw();
+  addEventListener("resize", () => { resize(); draw(); });
+  if (calm) return;
+  new IntersectionObserver(([e]) => {
+    running = e.isIntersecting;
+    last = 0;
+    if (running) requestAnimationFrame(frame);
+  }).observe(canvas);
+}
+startMoon($("foot-moon"));
