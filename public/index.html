@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lunice · receipts for agent payments on Stellar</title>
+  <meta name="description" content="Send a Stellar transaction hash and pay one cent in USDC over x402. Lunice reads the ledger and returns a receipt: PAID, FAILED or NOT_FOUND.">
+  <meta name="theme-color" content="#0b0c0e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0e'/%3E%3Crect x='5' y='9' width='22' height='14' rx='2' fill='none' stroke='%23ff5a36' stroke-width='2.5' transform='rotate(-8 16 16)'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+</head>
+<body>
+  <header class="top" id="top">
+    <a class="mark" href="/" aria-label="Lunice home">lunice</a>
+    <p class="ticker" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span>stellar:pubnet</span>
+      <span class="sep">/</span>
+      <span>ledger <b id="ledger-seq">…</b></span>
+      <span class="sep hide-sm">/</span>
+      <span class="hide-sm" id="ledger-age">connecting</span>
+    </p>
+    <nav class="nav">
+      <a href="#flow">How it works</a>
+      <a href="#agents">For agents</a>
+      <a href="https://github.com/ZenRega38/lunice">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <canvas class="field" id="field" aria-hidden="true"></canvas>
+      <div class="hero-copy">
+        <p class="eyebrow rise" style="--d:0">x402 receipts on Stellar · $0.01 each</p>
+        <h1 aria-label="Did the payment really land?">
+          <span class="line"><span style="--d:1">Did the payment</span></span>
+          <span class="line"><span style="--d:2">really land?</span></span>
+        </h1>
+        <p class="lede rise" style="--d:3">
+          Send a Stellar transaction hash and pay one cent in USDC. Lunice reads the ledger and returns a receipt
+          your agent can act on: <code>PAID</code>, <code>FAILED</code> or <code>NOT_FOUND</code>.
+        </p>
+        <p class="plain rise" style="--d:4">
+          In plain words: it is like asking a bank whether a transfer cleared, except the bank is a public ledger,
+          the one asking is software, and the answer costs a cent.
+        </p>
+        <div class="actions rise" style="--d:5">
+          <a class="btn magnetic" href="#bill">Ask for the bill</a>
+          <a class="link-arrow" href="#flow">See how it works</a>
+        </div>
+      </div>
+
+      <figure class="receipt" id="receipt" aria-label="Example receipt for a mainnet transaction">
+        <svg class="stamp" id="stamp" viewBox="0 0 300 140" aria-hidden="true">
+          <defs>
+            <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+              <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.35" result="holes"/>
+              <feComposite in="SourceGraphic" in2="holes" operator="in"/>
+            </filter>
+          </defs>
+          <g filter="url(#ink)" fill="none" stroke="currentColor">
+            <rect x="8" y="8" width="284" height="124" rx="14" stroke-width="7"/>
+            <rect x="22" y="22" width="256" height="96" rx="8" stroke-width="2.5"/>
+            <text x="150" y="90" text-anchor="middle" fill="currentColor" stroke="none" class="stamp-word">PAID</text>
+            <text x="150" y="110" text-anchor="middle" fill="currentColor" stroke="none" class="stamp-sub">ON STELLAR · LUNICE</text>
+          </g>
+        </svg>
+
+        <p class="r-head p"><span>RECEIPT</span><span id="r-status" class="r-status">reading…</span></p>
+        <div class="perf p" aria-hidden="true"></div>
+        <dl class="rows">
+          <div class="row p"><dt>tx</dt><dd id="r-hash">…</dd></div>
+          <div class="row p"><dt>ledger</dt><dd id="r-ledger">…</dd></div>
+          <div class="row p"><dt>closed</dt><dd id="r-closed">…</dd></div>
+        </dl>
+        <div class="perf p" aria-hidden="true"></div>
+        <ol class="transfers" id="r-transfers"></ol>
+        <div class="perf p" aria-hidden="true"></div>
+        <svg class="barcode p" id="barcode" aria-hidden="true" preserveAspectRatio="none"></svg>
+        <figcaption class="p">A real mainnet swap, read from Horizon in your browser. The paid API returns these fields as JSON.</figcaption>
+      </figure>
+    </section>
+
+    <section class="live" aria-labelledby="live-h">
+      <div class="live-head" data-reveal>
+        <p class="num">Live</p>
+        <h2 id="live-h">Stellar, right now</h2>
+        <p>Every bar is a ledger closed on mainnet, sized by the operations inside it. New ones arrive about every five seconds, streamed from Horizon.</p>
+      </div>
+      <div class="stats" data-reveal>
+        <div><span class="stat" id="s-ops">…</span><span class="stat-l">operations, last ledger</span></div>
+        <div><span class="stat" id="s-tx">…</span><span class="stat-l">transactions, last ledger</span></div>
+        <div><span class="stat" id="s-close">…</span><span class="stat-l">seconds between ledgers</span></div>
+      </div>
+      <div class="chart" id="chart" data-reveal aria-label="Operations per ledger, last 40 ledgers"></div>
+      <p class="chart-axis" data-reveal><span>40 ledgers ago</span><span id="chart-max"></span><span>now</span></p>
+    </section>
+
+    <section class="flow" id="flow" aria-labelledby="flow-h">
+      <div class="flow-visual">
+        <svg class="diagram" id="diagram" viewBox="0 0 320 520" aria-hidden="true">
+          <g class="edges">
+            <line x1="160" y1="70" x2="160" y2="190"/>
+            <line x1="160" y1="210" x2="160" y2="320"/>
+            <line x1="160" y1="340" x2="160" y2="450"/>
+          </g>
+          <g class="nodes">
+            <g class="node" data-n="0"><circle cx="160" cy="60" r="9"/><text x="186" y="65">your agent</text></g>
+            <g class="node" data-n="1"><circle cx="160" cy="200" r="9"/><text x="186" y="205">lunice</text></g>
+            <g class="node" data-n="2"><circle cx="160" cy="330" r="9"/><text x="186" y="335">facilitator</text></g>
+            <g class="node" data-n="3"><circle cx="160" cy="460" r="9"/><text x="186" y="465">stellar ledger</text></g>
+          </g>
+          <circle class="packet" id="packet" cx="160" cy="0" r="5"/>
+          <text class="step-label" id="step-label" x="134" y="265" text-anchor="end"></text>
+        </svg>
+      </div>
+      <div class="flow-steps">
+        <h2 id="flow-h" data-reveal>One request,<br>paid on the second try</h2>
+        <article class="step" data-step="0">
+          <p class="num">01 · ask</p>
+          <h3>Your agent asks</h3>
+          <p><code>POST /paid {"tx":"4ef50a…"}</code> with no payment attached. Nothing is charged yet.</p>
+        </article>
+        <article class="step" data-step="1" id="bill">
+          <p class="num">02 · the bill</p>
+          <h3>Lunice answers 402</h3>
+          <p>The terms travel in a <code>PAYMENT-REQUIRED</code> header, base64 JSON any x402 client can read. Wasit's checks X402-01 to 05 read exactly this. Fetch it from this server:</p>
+          <button class="btn small" id="ask-bill" type="button">Ask for the bill</button>
+          <dl class="rows bill-rows" id="bill-rows"></dl>
+          <p class="bill-status" id="bill-status"></p>
+        </article>
+        <article class="step" data-step="2">
+          <p class="num">03 · pay</p>
+          <h3>The agent signs one cent</h3>
+          <p>It signs a Soroban authorization for $0.01 USDC and sends the request again. The facilitator settles it on Stellar and pays the network fee, so the agent needs USDC and no XLM.</p>
+        </article>
+        <article class="step" data-step="3">
+          <p class="num">04 · receipt</p>
+          <h3>Lunice reads the ledger</h3>
+          <p>It looks the hash up on Horizon and returns <code>200</code> with the receipt. A malformed hash gets <code>400</code>, and a <code>400</code> is never settled, so a refused request costs nothing. A hash the ledger has never seen still costs a cent: <code>NOT_FOUND</code> is an answer.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="agents">
+      <div class="block-head" data-reveal>
+        <p class="num">For agents</p>
+        <h2>Wrap fetch once</h2>
+        <p>Any x402 client works. In Node, every 402 is then paid for you. Keep the secret key in the environment, never in code.</p>
+      </div>
+      <pre class="code" data-reveal><code><span class="k">import</span> { wrapFetchWithPaymentFromConfig } <span class="k">from</span> <span class="s">"@x402/fetch"</span>;
+<span class="k">import</span> { createEd25519Signer } <span class="k">from</span> <span class="s">"@x402/stellar"</span>;
+<span class="k">import</span> { ExactStellarScheme } <span class="k">from</span> <span class="s">"@x402/stellar/exact/client"</span>;
+
+<span class="k">const</span> signer = createEd25519Signer(process.env.STELLAR_SECRET_KEY, <span class="s">"stellar:pubnet"</span>);
+<span class="k">const</span> pay = wrapFetchWithPaymentFromConfig(fetch, {
+  schemes: [{ network: <span class="s">"stellar:pubnet"</span>, client: <span class="k">new</span> ExactStellarScheme(signer) }],
+});
+
+<span class="k">const</span> res = <span class="k">await</span> pay(<span class="s">"https://lunice.vercel.app/paid"</span>, {
+  method: <span class="s">"POST"</span>,
+  headers: { <span class="s">"content-type"</span>: <span class="s">"application/json"</span> },
+  body: JSON.stringify({ tx: hash }),
+});
+<span class="k">const</span> receipt = <span class="k">await</span> res.json(); <span class="c">// { status: "PAID", transfers: [...], ledger, closedAt }</span></code></pre>
+    </section>
+
+    <section class="block loop">
+      <div class="block-head" data-reveal>
+        <p class="num">The loop</p>
+        <h2>Wasit checks Lunice.<br>Lunice checks Wasit.</h2>
+        <p><i>Wasit</i> is Indonesian for referee. To test this service it pays Lunice a real cent and looks for the transfer on-chain. That payment is a Stellar transaction like any other, so Lunice writes a receipt for it.</p>
+      </div>
+      <dl class="rows wide" data-reveal>
+        <div class="row"><dt>X402-01 … 05</dt><dd>the bill, read without paying</dd></div>
+        <div class="row"><dt>X402-06</dt><dd>one paid request, settled on-chain</dd></div>
+        <div class="row"><dt>X402-11</dt><dd>a refused request, proven not charged</dd></div>
+        <div class="row"><dt>Wasit's own payment</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/fc01e4371cdb8e29ca61e99ca78f1aef236f5324d1f852e95c3fa9626f4102bd">PAID · 0.01 USDC · testnet ledger 6,360,039</a></dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="foot" id="foot">
+    <p class="foot-word" aria-label="lunice"><span>l</span><span>u</span><span>n</span><span>i</span><span>c</span><span>e</span></p>
+    <p class="foot-def" data-reveal>From <i>lunas</i>, Indonesian for paid in full: the word a shopkeeper stamps on your receipt once you've settled.</p>
+    <p class="foot-meta" data-reveal>
+      Built for Wasit Labs' <i>Build a Mini Agent</i> program on Stellar, December 2026.
+      <a href="https://github.com/wasit-labs/wasit">Wasit</a> ·
+      <a href="https://developers.stellar.org/docs/build/agentic-payments/x402">x402 on Stellar</a> ·
+      <a href="https://github.com/ZenRega38/lunice">Source</a>
+    </p>
+  </footer>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -6,6 +6,14 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from "@x402/core/http";
 import express from "express";
 import { LIFETIME_SECONDS, ROUTE, createRoutes } from "../src/routes.mjs";
+import { HorizonUnavailable } from "../src/receipt.mjs";
+
+const TX = "4ef50abcafe27312aec5f7697bdce7fd89dd8c7a4d8a68a78fe58c2f0d87df7f";
+const DOWN = "0".repeat(64);
+async function standInReceipt(hash, network, { lang }) {
+  if (hash === DOWN) throw new HorizonUnavailable("down");
+  return { status: "PAID", network, hash, lang };
+}
 
 const USDC = {
   "stellar:testnet": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
@@ -34,7 +42,7 @@ function standInFacilitator(network) {
 async function withSeller(network, run) {
   const payTo = Keypair.random().publicKey();
   const facilitator = standInFacilitator(network);
-  const app = express().use(createRoutes({ facilitatorClient: facilitator, network, payTo })); // as server.mjs does
+  const app = express().use(createRoutes({ facilitatorClient: facilitator, network, payTo, receipt: standInReceipt })); // as server.mjs does
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const url = `http://127.0.0.1:${server.address().port}${ROUTE}`;
@@ -79,19 +87,21 @@ for (const network of ["stellar:testnet", "stellar:pubnet"]) {
 
 test("a valid request with a payment is answered 200 and settled once", async () => {
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
-    const response = await pay(url, await challenge(url), JSON.stringify({ topic: "stellar" }));
+    const response = await pay(url, await challenge(url), JSON.stringify({ tx: TX, lang: "id" }));
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).topic, "stellar");
+    assert.deepEqual(await response.json(), { status: "PAID", network: "stellar:testnet", hash: TX, lang: "id" });
     assert.deepEqual(facilitator.calls, { verify: 1, settle: 1 });
   });
 });
 
 const refused = [
-  ["the reject case (no topic)", JSON.stringify({ note: "no topic here" }), "application/json", 400],
-  ["an empty topic", JSON.stringify({ topic: "  " }), "application/json", 400],
+  ["the reject case (not a hash)", JSON.stringify({ tx: "not-a-hash" }), "application/json", 400],
+  ["a missing tx", JSON.stringify({ note: "no tx here" }), "application/json", 400],
+  ["an unknown lang", JSON.stringify({ tx: TX, lang: "fr" }), "application/json", 400],
+  ["Horizon unreachable", JSON.stringify({ tx: DOWN }), "application/json", 503],
   ["a body that is not JSON", "{not json", "application/json", 400],
-  ["a body over 16 KB", JSON.stringify({ topic: "x".repeat(17 * 1024) }), "application/json", 413],
-  ["a body that is not sent as JSON", "topic=stellar", "application/x-www-form-urlencoded", 400],
+  ["a body over 16 KB", JSON.stringify({ tx: "x".repeat(17 * 1024) }), "application/json", 413],
+  ["a body that is not sent as JSON", "tx=" + TX, "application/x-www-form-urlencoded", 400],
 ];
 for (const [what, body, contentType, status] of refused) {
   test(`${what}: refused with ${status} after the payment is verified, and not settled`, async () => {
@@ -119,5 +129,14 @@ test("/health is free", async () => {
     const response = await fetch(url.replace(ROUTE, "/health"));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, network: "stellar:testnet" });
+  });
+});
+
+test("/openapi.json and /llms.txt are free and describe the paid route", async () => {
+  await withSeller("stellar:pubnet", async ({ url }) => {
+    const doc = await (await fetch(url.replace(ROUTE, "/openapi.json"))).json();
+    assert.equal(doc.paths[ROUTE].post["x-payment-info"].offers[0].network, "stellar:pubnet");
+    const txt = await (await fetch(url.replace(ROUTE, "/llms.txt"))).text();
+    assert.match(txt, /POST \S+\/paid/);
   });
 });

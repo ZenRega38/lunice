@@ -14,7 +14,7 @@
       "network": "stellar:testnet",
       "operatedByMe": true,
       "pinned": {
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        "payTo": "GADFSZLKV2GCNPHMAM66736HITPNX2Y4JHULOQLA7YCA27XQ2Z7O643V",
         "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
       }
     },
@@ -37,13 +37,14 @@
       "path": "/paid",
       "method": "POST",
       "body": {
-        "topic": "stellar"
+        "tx": "4ef50abcafe27312aec5f7697bdce7fd89dd8c7a4d8a68a78fe58c2f0d87df7f",
+        "lang": "en"
       },
       "reject": {
         "body": {
-          "note": "no topic here"
+          "tx": "not-a-hash"
         },
-        "note": "a body without topic must be refused"
+        "note": "a body whose tx is not a 64-hex hash must be refused"
       }
     }
   ]

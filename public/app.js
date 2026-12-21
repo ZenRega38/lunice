@@ -1,0 +1,277 @@
+const HORIZON = "https://horizon.stellar.org";
+const EXAMPLE_TX = "4ef50abcafe27312aec5f7697bdce7fd89dd8c7a4d8a68a78fe58c2f0d87df7f";
+const USDC_DECIMALS = 7;
+const BARS = 40;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $ = (id) => document.getElementById(id);
+const short = (s, a = 4, b = 4) => (s && s.length > a + b + 1 ? `${s.slice(0, a)}…${s.slice(-b)}` : s ?? "");
+const fmtTime = (iso) => new Date(iso).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+const fmtNum = (n, d = 0) => Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let lenis;
+window.addEventListener("load", () => {
+  if (calm || !window.Lenis) return;
+  lenis = new window.Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: true });
+  const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
+  requestAnimationFrame(raf);
+  document.querySelectorAll('a[href^="#"]').forEach((a) =>
+    a.addEventListener("click", (e) => {
+      const target = document.querySelector(a.getAttribute("href"));
+      if (target) { e.preventDefault(); lenis.scrollTo(target, { offset: -80 }); }
+    }),
+  );
+});
+
+const top = $("top");
+const heroCopy = document.querySelector(".hero-copy");
+const field = $("field");
+function onScroll() {
+  const y = window.scrollY;
+  top.classList.toggle("scrolled", y > 24);
+  if (!calm && y < innerHeight * 1.2) {
+    heroCopy.style.transform = `translateY(${y * 0.12}px)`;
+    field.style.opacity = String(Math.max(0, 1 - y / (innerHeight * 0.9)));
+  }
+}
+addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+const revealer = new IntersectionObserver(
+  (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); revealer.unobserve(e.target); } }),
+  { rootMargin: "0px 0px -12% 0px" },
+);
+document.querySelectorAll("[data-reveal]").forEach((el, i) => {
+  el.style.setProperty("--rd", `${(i % 3) * 90}ms`);
+  revealer.observe(el);
+});
+document.querySelectorAll(".foot-word span").forEach((s, i) => s.style.setProperty("--i", i));
+revealer.observe($("foot"));
+
+if (!calm && matchMedia("(pointer: fine)").matches) {
+  document.querySelectorAll(".magnetic").forEach((b) => {
+    b.addEventListener("pointermove", (e) => {
+      const r = b.getBoundingClientRect();
+      b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.18}px, ${(e.clientY - r.top - r.height / 2) * 0.3}px)`;
+    });
+    b.addEventListener("pointerleave", () => (b.style.transform = ""));
+  });
+}
+
+const ripples = [];
+function startField() {
+  const ctx = field.getContext("2d");
+  let w, h, dpr, running = true;
+  const COLS = 64, ROWS = 34;
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    w = field.clientWidth; h = field.clientHeight;
+    field.width = w * dpr; field.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  size();
+  addEventListener("resize", size);
+  new IntersectionObserver(([e]) => { running = e.isIntersecting; if (running) requestAnimationFrame(draw); }).observe(field);
+
+  function draw(t) {
+    if (!running) return;
+    ctx.clearRect(0, 0, w, h);
+    const time = t / 1000;
+    const horizon = h * 0.34, cx = w * 0.62;
+    for (let r = 0; r < ROWS; r++) {
+      const z = ((r + time * 0.55) % ROWS) / ROWS;
+      const persp = 0.08 + z * z * 1.6;
+      for (let c = 0; c < COLS; c++) {
+        const gx = (c / (COLS - 1) - 0.5) * 2;
+        const wx = gx * 3, wz = (1 - z) * 6;
+        let y = Math.sin(wx * 1.3 + time * 0.7) * 0.06 + Math.cos(wz * 1.1 - time * 0.5) * 0.06;
+        for (const rp of ripples) {
+          const d = Math.hypot(wx, wz - 2.2) - (time - rp.t) * 2.4;
+          y += Math.exp(-d * d * 3) * 0.35 * Math.max(0, 1 - (time - rp.t) / 3.5);
+        }
+        const sx = cx + gx * w * 0.9 * persp;
+        const sy = horizon + (0.55 - y) * h * 0.55 * persp;
+        if (sx < -10 || sx > w + 10 || sy > h + 10) continue;
+        const lift = Math.min(1, Math.max(0, y * 3));
+        const a = Math.min(1, z * 1.3) * (0.32 + lift * 0.6);
+        ctx.fillStyle = lift > 0.25 ? `rgba(255,90,54,${a})` : `rgba(237,235,228,${a})`;
+        const s = 0.9 + persp * 1.4;
+        ctx.fillRect(sx - s / 2, sy - s / 2, s, s);
+      }
+    }
+    while (ripples.length && time - ripples[0].t > 4) ripples.shift();
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame((t) => { draw(t); });
+  return (tNow) => ripples.push({ t: tNow / 1000 });
+}
+const ripple = calm ? () => {} : startField();
+
+const ledgers = [];
+let lastSeq = 0;
+function onLedger(rec, isNew) {
+  if (rec.sequence <= lastSeq) return;
+  lastSeq = rec.sequence;
+  ledgers.push(rec);
+  while (ledgers.length > BARS) ledgers.shift();
+  const seq = $("ledger-seq");
+  seq.textContent = fmtNum(rec.sequence);
+  if (isNew) { seq.classList.remove("tick"); void seq.offsetWidth; seq.classList.add("tick"); ripple(performance.now()); }
+  $("s-ops").textContent = fmtNum(rec.operation_count);
+  $("s-tx").textContent = fmtNum(rec.successful_transaction_count);
+  if (ledgers.length > 2) {
+    const a = Date.parse(ledgers[0].closed_at), b = Date.parse(ledgers.at(-1).closed_at);
+    $("s-close").textContent = ((b - a) / 1000 / (ledgers.length - 1)).toFixed(1);
+  }
+  drawChart(isNew);
+}
+function drawChart(isNew) {
+  const max = Math.max(...ledgers.map((l) => l.operation_count), 1);
+  $("chart").innerHTML = ledgers
+    .map((l, i) => {
+      const h = Math.max(2, (l.operation_count / max) * 100);
+      const o = 0.18 + (i / ledgers.length) * 0.6;
+      const cls = isNew && i === ledgers.length - 1 ? ' class="new"' : "";
+      return `<i${cls} style="--h:${h}%;--o:${o}" title="ledger ${l.sequence}: ${l.operation_count} ops"></i>`;
+    })
+    .join("");
+  $("chart-max").textContent = `peak ${fmtNum(max)} ops`;
+}
+setInterval(() => {
+  const last = ledgers.at(-1);
+  if (last) $("ledger-age").textContent = `closed ${Math.max(0, Math.round((Date.now() - Date.parse(last.closed_at)) / 1000))}s ago`;
+}, 1000);
+
+async function startLedgers() {
+  try {
+    const recent = await fetch(`${HORIZON}/ledgers?order=desc&limit=${BARS}`).then((r) => r.json());
+    recent._embedded.records.reverse().forEach((r) => onLedger(r, false));
+  } catch { $("ledger-age").textContent = "Horizon unreachable"; }
+  try {
+    const es = new EventSource(`${HORIZON}/ledgers?cursor=now`);
+    es.onmessage = (e) => { try { const r = JSON.parse(e.data); if (r.sequence) onLedger(r, true); } catch {} };
+    es.onerror = () => { es.close(); poll(); };
+  } catch { poll(); }
+}
+function poll() {
+  setInterval(async () => {
+    try { const r = (await fetch(`${HORIZON}/ledgers?order=desc&limit=1`).then((x) => x.json()))._embedded.records[0]; onLedger(r, true); } catch {}
+  }, 5000);
+}
+startLedgers();
+
+function drawBarcode(hash) {
+  const svg = $("barcode");
+  let x = 0, i = 0;
+  const bars = [];
+  for (const ch of hash) {
+    const v = parseInt(ch, 16), bw = 1 + (v & 3);
+    bars.push(`<rect style="--i:${i++}" x="${x}" y="0" width="${bw}" height="56" fill="currentColor"/>`);
+    x += bw + 1 + (v >> 2);
+  }
+  svg.setAttribute("viewBox", `0 0 ${x} 56`);
+  svg.innerHTML = bars.join("");
+}
+async function loadExample() {
+  $("r-hash").textContent = short(EXAMPLE_TX, 6, 6);
+  drawBarcode(EXAMPLE_TX);
+  let ok = false;
+  try {
+    const [tx, ops] = await Promise.all([
+      fetch(`${HORIZON}/transactions/${EXAMPLE_TX}`).then((r) => r.json()),
+      fetch(`${HORIZON}/transactions/${EXAMPLE_TX}/operations?limit=50`).then((r) => r.json()),
+    ]);
+    $("r-ledger").textContent = fmtNum(tx.ledger);
+    $("r-closed").textContent = fmtTime(tx.created_at);
+    const transfers = [];
+    for (const op of ops._embedded.records) {
+      for (const c of op.asset_balance_changes ?? []) if (c.type === "transfer") transfers.push({ ...c, asset: c.asset_code ?? "XLM" });
+      if (op.type === "payment") transfers.push({ from: op.from, to: op.to, amount: op.amount, asset: op.asset_code ?? "XLM" });
+    }
+    $("r-transfers").innerHTML = transfers
+      .map((t) => `<li class="p"><span class="t-amt">${fmtNum(t.amount, 7)}<small>${t.asset}</small></span><span class="t-path"><b>${short(t.from)}</b> → <b>${short(t.to)}</b></span></li>`)
+      .join("");
+    ok = tx.successful === true;
+    $("r-status").textContent = ok ? "PAID" : "FAILED";
+    $("r-status").className = `r-status ${ok ? "ok" : "bad"}`;
+  } catch {
+    $("r-status").textContent = "offline";
+  }
+  await wait(calm ? 0 : 900);
+  for (const el of document.querySelectorAll(".receipt .p")) {
+    el.classList.add("on");
+    if (el.id === "barcode") el.classList.add("on");
+    await wait(calm ? 0 : 110);
+  }
+  if (ok) {
+    await wait(calm ? 0 : 350);
+    $("stamp").classList.add("down");
+    if (!calm) $("receipt").classList.add("shake");
+  }
+}
+loadExample();
+
+const NODE_Y = [60, 200, 330, 460];
+const STEPS = [
+  { path: [0, 1], color: "", label: "POST /paid" },
+  { path: [1, 0], color: "red", label: "402 + terms" },
+  { path: [0, 1, 2, 3], color: "", label: "signed $0.01" },
+  { path: [3, 1, 0], color: "", label: "200 receipt" },
+];
+const packet = $("packet");
+let packetAnim;
+function setStep(i) {
+  document.querySelectorAll(".step").forEach((s) => s.classList.toggle("active", Number(s.dataset.step) === i));
+  const { path, color, label } = STEPS[i];
+  document.querySelectorAll(".diagram .node").forEach((n) => n.classList.toggle("lit", path.includes(Number(n.dataset.n))));
+  document.querySelectorAll(".diagram .edges line").forEach((l, k) => {
+    const lit = path.some((n, j) => j > 0 && Math.min(n, path[j - 1]) === k && Math.abs(n - path[j - 1]) === 1);
+    l.classList.toggle("lit", lit);
+  });
+  $("step-label").textContent = label;
+  packet.setAttribute("class", `packet ${color}`);
+  packetAnim?.cancel();
+  if (calm) return;
+  const frames = path.map((n, j) => ({ transform: `translateY(${NODE_Y[n]}px)`, opacity: j === 0 ? 0 : 1, offset: j / (path.length - 1) }));
+  frames.push({ transform: `translateY(${NODE_Y[path.at(-1)]}px)`, opacity: 0 });
+  frames.forEach((f, j) => (f.offset = j / (frames.length - 1)));
+  packetAnim = packet.animate(frames, { duration: 900 * path.length, iterations: Infinity, easing: "cubic-bezier(0.65,0,0.35,1)" });
+}
+const stepWatch = new IntersectionObserver(
+  (entries) => entries.forEach((e) => e.isIntersecting && setStep(Number(e.target.dataset.step))),
+  { rootMargin: "-45% 0px -45% 0px" },
+);
+document.querySelectorAll(".step").forEach((s) => stepWatch.observe(s));
+setStep(0);
+
+async function askBill() {
+  const btn = $("ask-bill");
+  btn.setAttribute("aria-busy", "true");
+  try {
+    const res = await fetch("/paid", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tx: EXAMPLE_TX }) });
+    const header = res.headers.get("payment-required");
+    if (res.status !== 402 || !header) throw new Error(`got ${res.status}`);
+    const bill = JSON.parse(atob(header));
+    const offer = bill.accepts[0];
+    const usd = Number(offer.amount) / 10 ** USDC_DECIMALS;
+    const rows = [
+      ["status", "402 Payment Required"],
+      ["x402Version", bill.x402Version],
+      ["scheme", offer.scheme],
+      ["network", offer.network],
+      ["amount", `${offer.amount} = ${usd.toFixed(2)} USDC`],
+      ["asset", short(offer.asset, 6, 6)],
+      ["payTo", short(offer.payTo, 6, 6)],
+      ["maxTimeoutSeconds", offer.maxTimeoutSeconds],
+    ];
+    $("bill-rows").innerHTML = rows.map(([k, v], i) => `<div class="row" style="--i:${i}"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+    $("bill-status").textContent = `Fetched from this server at ${new Date().toLocaleTimeString()}.`;
+    btn.textContent = "Ask again";
+  } catch (error) {
+    $("bill-status").textContent = `The seller did not answer with a 402 (${error.message}). Start it and try again.`;
+  } finally {
+    btn.removeAttribute("aria-busy");
+  }
+}
+$("ask-bill").addEventListener("click", askBill);

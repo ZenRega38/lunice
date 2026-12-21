@@ -1,31 +1,89 @@
-// The seller's routes, as an Express router: one free route (/health) and one paid route (POST /paid). Kept apart
-// from server.mjs so the tests can run them against a stand-in facilitator, without a network.
-// server.mjs creates the Express app and mounts this router. Not named app.mjs or index.mjs: hosts such as Vercel
-// take app.*, index.* and server.* (also under src/) as the entrypoint, and the entrypoint must import express.
-//
-// The route answers 400 to a body without `topic`. The payment middleware has verified the payment by then, and it
-// does not settle it because the answer is 400 or above: that is the request wasit.config.json declares invalid
-// (its `reject` case), which Wasit's check X402-11 sends to prove that a refused request is not charged.
-// Note: @x402/express settles every answer below 400, redirects included. Refuse with 4xx or 5xx only.
 import express from "express";
 import { paymentMiddlewareFromConfig } from "@x402/express";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
+import { HASH, HorizonUnavailable, receiptFor } from "./receipt.mjs";
 
-export const PRICE = "$0.01"; // keep it low: on mainnet the run pays it with your own funds
-export const LIFETIME_SECONDS = 60; // how long a signed payment stays valid (maxTimeoutSeconds); X402-11 needs 30 to 300
+export const PRICE = "$0.01";
+export const LIFETIME_SECONDS = 60;
 export const ROUTE = "/paid";
+const DESCRIPTION = "A receipt for one Stellar transaction: PAID, FAILED or NOT_FOUND, read from the ledger.";
 
-export function createRoutes({ facilitatorClient, network, payTo }) {
+export function openapi(network, origin = "") {
+  return {
+    openapi: "3.1.0",
+    info: { title: "Lunice", version: "1.0.0", description: "Receipts for agent payments on Stellar, sold over x402." },
+    servers: origin ? [{ url: origin }] : [],
+    paths: {
+      [ROUTE]: {
+        post: {
+          summary: DESCRIPTION,
+          "x-payment-info": {
+            note: "Advisory. The 402 challenge is authoritative for price and terms.",
+            offers: [{ protocol: "x402", scheme: "exact", network, price: PRICE, asset: "USDC" }],
+          },
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["tx"],
+                  properties: {
+                    tx: { type: "string", pattern: "^[0-9a-fA-F]{64}$", description: "Stellar transaction hash" },
+                    lang: { type: "string", enum: ["en", "id"], default: "en" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            200: { description: "Receipt: status PAID, FAILED or NOT_FOUND, with ledger, closedAt, transfers, explorer, summary." },
+            400: { description: "Malformed body. Not charged." },
+            402: { description: "Payment required. Terms in the PAYMENT-REQUIRED header." },
+            503: { description: "Horizon unreachable. Not charged." },
+          },
+        },
+      },
+    },
+  };
+}
+
+export function llmsTxt(network, origin = "") {
+  return `# Lunice
+
+> Receipts for agent payments on Stellar. Send a transaction hash, pay $0.01 in USDC over x402 (${network}),
+> get back whether the payment really landed: PAID, FAILED or NOT_FOUND.
+
+- Endpoint: POST ${origin}${ROUTE} with JSON {"tx": "<64 hex hash>", "lang": "en" | "id"}
+- Unpaid requests get 402 with the terms in the PAYMENT-REQUIRED header (x402 v2, scheme exact).
+- Pay with any x402 client, e.g. @x402/fetch + @x402/stellar (createEd25519Signer).
+- 400 for a malformed hash and 503 when Horizon is down: neither is charged.
+- OpenAPI: ${origin}/openapi.json
+`;
+}
+
+export function createRoutes({ facilitatorClient, network, payTo, receipt = receiptFor }) {
   const router = express.Router();
+  const originOf = (req) => `${req.protocol}://${req.get("host")}`;
 
-  // Free: Wasit waits for this address before a run (service.ready in wasit.config.json).
+  router.use((_req, res, next) => {
+    res.set("Access-Control-Allow-Origin", "*");
+    res.set("Access-Control-Allow-Headers", "content-type, payment-signature, x-payment");
+    res.set("Access-Control-Expose-Headers", "PAYMENT-REQUIRED, PAYMENT-RESPONSE");
+    next();
+  });
+  router.options(ROUTE, (_req, res) => res.sendStatus(204));
   router.get("/health", (_req, res) => res.json({ ok: true, network }));
+  router.get("/openapi.json", (req, res) => res.json(openapi(network, originOf(req))));
+  router.get("/llms.txt", (req, res) => res.type("text/plain").send(llmsTxt(network, originOf(req))));
 
   router.use(
     paymentMiddlewareFromConfig(
       {
         [`POST ${ROUTE}`]: {
           accepts: { scheme: "exact", price: PRICE, network, payTo, maxTimeoutSeconds: LIFETIME_SECONDS },
+          description: DESCRIPTION,
+          mimeType: "application/json",
         },
       },
       facilitatorClient,
@@ -33,16 +91,21 @@ export function createRoutes({ facilitatorClient, network, payTo }) {
     ),
   );
 
-  // Paid. Replace this with what your service sells; keep a 4xx answer for a request it must refuse.
-  router.post(ROUTE, express.json({ limit: "16kb" }), (req, res) => {
-    const topic = req.body?.topic;
-    if (typeof topic !== "string" || topic.trim() === "" || topic.length > 200) {
-      return res.status(400).json({ error: "topic is required (a string of 1 to 200 characters)" });
+  router.post(ROUTE, express.json({ limit: "16kb" }), async (req, res) => {
+    const tx = req.body?.tx;
+    const lang = req.body?.lang ?? "en";
+    if (typeof tx !== "string" || !HASH.test(tx)) {
+      return res.status(400).json({ error: "tx must be a Stellar transaction hash (64 hex characters)" });
     }
-    return res.json({ topic, word: "serendipity", meaning: "a happy accident", network });
+    if (lang !== "en" && lang !== "id") return res.status(400).json({ error: 'lang must be "en" or "id"' });
+    try {
+      return res.json(await receipt(tx, network, { lang }));
+    } catch (error) {
+      if (error instanceof HorizonUnavailable) return res.status(503).json({ error: "Horizon is unreachable; you were not charged" });
+      throw error;
+    }
   });
 
-  // A body that is not JSON, or too large, gets a short JSON error (no stack trace). An error answer is never settled.
   router.use((error, _req, res, _next) => {
     const status = Number.isInteger(error?.status) && error.status >= 400 && error.status < 500 ? error.status : 500;
     res.status(status).json({ error: status === 500 ? "internal error" : "bad request" });
