@@ -11,9 +11,7 @@ const CRATERS = [
   { x: 63, y: 88, rx: 9, ry: 5, a: 2.2, depth: 0.72 },
   { x: 128, y: 218, rx: 5, ry: 3, a: 0.1, depth: 0.78 },
 ];
-const STEP = 9.2;
 const RED = "#ff5a36";
-const DARK = { r: 1.9, opacity: 0.4 };
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
@@ -30,28 +28,32 @@ function craterFactor(x, y) {
   return f;
 }
 
-const dots = [];
-for (let row = 0; row * STEP * 0.866 < SIZE; row++) {
-  const y = row * STEP * 0.866;
-  for (let col = 0; col * STEP < SIZE + STEP; col++) {
-    const x = col * STEP + (row % 2 ? STEP / 2 : 0);
-    const fromCenter = Math.hypot(x - C.x, y - C.y);
-    if (fromCenter > C.r - 1) continue;
-    const past = Math.hypot(x - BITE.x, y - BITE.y) - BITE.r;
-    const light = clamp(past / 46);
-    const opacity = DARK.opacity + (1 - DARK.opacity) * clamp((past + 4) / 18);
-    const rim = 0.6 + 0.4 * clamp((C.r - fromCenter) / 10);
-    const r = (DARK.r + 2.4 * Math.pow(light, 0.7)) * rim * craterFactor(x, y);
-    const o = opacity < 1 ? ` fill-opacity="${opacity.toFixed(2)}"` : "";
-    dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}"${o}/>`);
+function build({ step, dark, file, craters = true }) {
+  const dots = [];
+  for (let row = 0; row * step * 0.866 < SIZE; row++) {
+    const y = row * step * 0.866;
+    for (let col = 0; col * step < SIZE + step; col++) {
+      const x = col * step + (row % 2 ? step / 2 : 0);
+      const fromCenter = Math.hypot(x - C.x, y - C.y);
+      if (fromCenter > C.r - step * 0.12) continue;
+      const past = Math.hypot(x - BITE.x, y - BITE.y) - BITE.r;
+      const light = clamp(past / 46);
+      const opacity = dark.opacity + (1 - dark.opacity) * clamp((past + 4) / 18);
+      const rim = 0.6 + 0.4 * clamp((C.r - fromCenter) / 10);
+      const r = step * (dark.r + 0.27 * Math.pow(light, 0.7)) * rim * (craters ? craterFactor(x, y) : 1);
+      const o = opacity < 1 ? ` fill-opacity="${opacity.toFixed(2)}"` : "";
+      dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}"${o}/>`);
+    }
   }
-}
-
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Lunice">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" role="img" aria-label="Lunice">
 <g fill="${RED}">
 ${dots.join("\n")}
 </g>
 </svg>
 `;
-fs.writeFileSync(new URL("../public/logo.svg", import.meta.url), svg);
-console.log(`${dots.length} dots`);
+  fs.writeFileSync(new URL(`../public/${file}`, import.meta.url), svg);
+  console.log(`${file}: ${dots.length} dots`);
+}
+
+build({ step: 9.2, dark: { r: 0.25, opacity: 0.55 }, file: "logo.svg" });
+build({ step: 22, dark: { r: 0.3, opacity: 0.62 }, file: "favicon.svg", craters: false });
