@@ -304,74 +304,202 @@ document.querySelectorAll("[data-copy]").forEach((btn) =>
   }),
 );
 
+
 function startMoon(canvas) {
   const ctx = canvas.getContext("2d");
-  const light = (() => { const v = [-0.86, 0.34, -0.3]; const l = Math.hypot(...v); return v.map((c) => c / l); })();
+  const TAU = Math.PI * 2;
+  const unit = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
+  const light = unit([-0.86, 0.34, -0.3]);
   let seed = 7;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  const spot = (lat, lon, size, depth) => ({ v: [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)], cos: Math.cos(size), size, depth });
-  const spots = [spot(0.35, 0.4, 0.42, 0.72), spot(-0.3, 2.3, 0.5, 0.74), spot(0.1, 4.2, 0.36, 0.76)];
-  for (let i = 0; i < 22; i++) spots.push(spot(Math.asin(rnd() * 1.8 - 0.9), rnd() * Math.PI * 2, 0.06 + rnd() * 0.16, 0.45 + rnd() * 0.3));
-  let size, dpr, step, running = false, angle = 0, last = 0;
+  const spot = (v, size, depth, dentBoost = 1) => ({ v, size, depth, dentBoost });
+  const fromLatLon = (lat, lon) => [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
+  const spots = [spot(fromLatLon(0.35, 0.4), 0.42, 0.72), spot(fromLatLon(-0.3, 2.3), 0.5, 0.74), spot(fromLatLon(0.1, 4.2), 0.36, 0.76)];
+  for (let i = 0; i < 22; i++) spots.push(spot(fromLatLon(Math.asin(rnd() * 1.8 - 0.9), rnd() * TAU), 0.06 + rnd() * 0.16, 0.45 + rnd() * 0.3));
+  const base = spots.length;
+  const terrain = (b) =>
+    0.5 + 0.22 * Math.sin(4.1 * b[0] + 1.3) * Math.cos(3.7 * b[1] - 0.4) + 0.16 * Math.sin(6.3 * b[2] + 3.1 * b[0] + 2.2) + 0.12 * Math.cos(9.1 * b[1] + 5.3 * b[2]);
+
+  let size, dpr, angle = 0, last = 0, running = false;
+  let scale = 1, hover = false, shake = 0, wave = null;
+  const rocks = [], debris = [];
+
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
     size = canvas.clientWidth;
     canvas.width = canvas.height = size * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    step = size / 33;
   }
-  const terrain = (b) =>
-    0.5 + 0.22 * Math.sin(4.1 * b[0] + 1.3) * Math.cos(3.7 * b[1] - 0.4) + 0.16 * Math.sin(6.3 * b[2] + 3.1 * b[0] + 2.2) + 0.12 * Math.cos(9.1 * b[1] + 5.3 * b[2]);
+  const geometry = () => ({ c: size / 2, R: size * 0.3 * scale });
+
   function texture(b) {
-    let f = 0.78 + 0.44 * terrain(b);
-    let dent = 0;
+    let f = 0.78 + 0.44 * terrain(b), dent = 0;
     for (const s of spots) {
-      const c = b[0] * s.v[0] + b[1] * s.v[1] + b[2] * s.v[2];
-      const d = Math.acos(Math.min(1, c)) / s.size;
+      const d = Math.acos(Math.min(1, b[0] * s.v[0] + b[1] * s.v[1] + b[2] * s.v[2])) / s.size;
       if (d < 1) {
         f *= s.depth + (1 - s.depth) * d * d * d;
-        dent = Math.max(dent, 1 - d);
+        dent = Math.max(dent, (1 - d) * s.dentBoost);
       } else if (d < 1.4) f *= 1 + 0.16 * (1 - Math.abs(d - 1.18) / 0.22);
     }
     return { f, dent };
   }
-  function draw() {
-    ctx.clearRect(0, 0, size, size);
-    const R = size * 0.47, cx = size / 2, cy = size / 2;
+
+  function toBody(nx, ny, nz) {
     const ca = Math.cos(angle), sa = Math.sin(angle);
+    return [nx * ca - nz * sa, ny, nx * sa + nz * ca];
+  }
+
+  function drawMoon(now) {
+    const { c, R } = geometry();
+    const step = (R * 2) / 31;
+    const ox = shake ? Math.sin(now / 18) * shake : 0;
+    const oy = shake ? Math.cos(now / 23) * shake : 0;
     for (let row = 0; row * step * 0.866 < size; row++) {
       const y = row * step * 0.866;
+      if (Math.abs(y - c) > R + step) continue;
       for (let col = 0; col * step < size + step; col++) {
         const x = col * step + (row % 2 ? step / 2 : 0);
-        const nx = (x - cx) / R, ny = (y - cy) / R, rr = nx * nx + ny * ny;
+        const nx = (x - c) / R, ny = (y - c) / R, rr = nx * nx + ny * ny;
         if (rr > 0.985) continue;
         const nz = Math.sqrt(1 - rr);
         const lit = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2]);
-        const body = [nx * ca - nz * sa, ny, nx * sa + nz * ca];
+        const body = toBody(nx, ny, nz);
         const { f, dent } = texture(body);
-        const edge = 0.985 - 0.05 * (terrain(body) - 0.5) - 0.16 * dent;
-        if (rr > edge) continue;
+        if (rr > 0.985 - 0.05 * (terrain(body) - 0.5) - 0.16 * Math.min(1, dent)) continue;
         const rim = 0.6 + 0.4 * Math.min(1, (1 - Math.sqrt(rr)) * 9);
-        const r = step * (0.25 + 0.27 * Math.pow(Math.min(1, lit * 2.2), 0.7)) * rim * f;
-        const a = 0.55 + 0.45 * Math.min(1, lit * 8);
+        let r = step * (0.25 + 0.27 * Math.pow(Math.min(1, lit * 2.2), 0.7)) * rim * f;
+        let a = 0.55 + 0.45 * Math.min(1, lit * 8);
+        if (wave) {
+          const k = (now - wave.t) / 700, d = Math.hypot(x - wave.x, y - wave.y) / R;
+          const band = Math.exp(-((d - k * 1.6) ** 2) * 40) * (1 - k);
+          if (band > 0) { r *= 1 + 0.9 * band; a = Math.min(1, a + band); }
+        }
+        if (r < 0.2) continue;
         ctx.fillStyle = `rgba(255,90,54,${a.toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.arc(x + ox, y + oy, r, 0, TAU);
         ctx.fill();
       }
     }
   }
+
+  function launch(tx, ty) {
+    const { c } = geometry();
+    const from = Math.atan2(ty - c, tx - c) + (rnd() < 0.5 ? -1 : 1) * (1.6 + rnd() * 1.2);
+    const shape = Array.from({ length: 7 }, () => [(rnd() - 0.5) * 2, (rnd() - 0.5) * 2, 0.6 + rnd() * 0.8]);
+    rocks.push({ t: performance.now(), dur: 1100 + rnd() * 400, from, r0: size * 0.62, tx, ty, shape, trail: [] });
+  }
+
+  function stepRocks(now) {
+    const { c, R } = geometry();
+    for (let i = rocks.length - 1; i >= 0; i--) {
+      const k = rocks[i];
+      const p = Math.min(1, (now - k.t) / k.dur);
+      const s = p * p * (1.6 - 0.6 * p);
+      const toA = Math.atan2(k.ty - c, k.tx - c), toR = Math.hypot(k.tx - c, k.ty - c);
+      const dA = Math.atan2(Math.sin(toA - k.from), Math.cos(toA - k.from));
+      const ang = k.from + dA * s, rad = k.r0 + (toR - k.r0) * s;
+      const x = c + Math.cos(ang) * rad, y = c + Math.sin(ang) * rad;
+      k.trail.push([x, y]);
+      if (k.trail.length > 16) k.trail.shift();
+      k.trail.forEach(([tx, ty], j) => {
+        ctx.fillStyle = `rgba(255,90,54,${((j / k.trail.length) * 0.5).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 0.6 + (j / k.trail.length) * 1.4, 0, TAU);
+        ctx.fill();
+      });
+      ctx.fillStyle = "#ff5a36";
+      for (const [dx, dy, r] of k.shape) {
+        ctx.beginPath();
+        ctx.arc(x + dx * 2.2, y + dy * 2.2, r * 1.6, 0, TAU);
+        ctx.fill();
+      }
+      if (p >= 1) {
+        impact(k.tx, k.ty, now, c, R);
+        rocks.splice(i, 1);
+      }
+    }
+  }
+
+  function impact(x, y, now, c, R) {
+    const nx = (x - c) / R, ny = (y - c) / R;
+    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    spots.push(spot(unit(toBody(nx, ny, nz)), 0.13 + rnd() * 0.09, 0.18 + rnd() * 0.15, 1.4));
+    if (spots.length > base + 40) spots.splice(base, 1);
+    shake = 5;
+    wave = { t: now, x, y };
+    const out = Math.atan2(y - c, x - c);
+    for (let i = 0; i < 22; i++) {
+      const a = out + (rnd() - 0.5) * 2.2, v = 0.4 + rnd() * 1.6;
+      debris.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 0.6 + rnd() * 1.8, life: 1, decay: 0.004 + rnd() * 0.006 });
+    }
+  }
+
+  function stepDebris() {
+    const { c } = geometry();
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i];
+      const dx = c - d.x, dy = c - d.y, dist = Math.hypot(dx, dy) || 1;
+      const g = 18 / (dist * dist);
+      d.vx = (d.vx + (dx / dist) * g) * 0.992;
+      d.vy = (d.vy + (dy / dist) * g) * 0.992;
+      d.x += d.vx;
+      d.y += d.vy;
+      d.life -= d.decay;
+      if (d.life <= 0) {
+        debris.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = `rgba(255,90,54,${(d.life * 0.85).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function render(now) {
+    scale += ((hover ? 1.14 : 1) - scale) * 0.08;
+    shake *= 0.9;
+    if (shake < 0.05) shake = 0;
+    if (wave && now - wave.t > 700) wave = null;
+    ctx.clearRect(0, 0, size, size);
+    drawMoon(now);
+    stepDebris();
+    stepRocks(now);
+  }
+
   function frame(t) {
     if (!running) return;
-    if (last) angle += ((t - last) / 1000) * ((Math.PI * 2) / 40);
+    if (last && !calm) angle += ((t - last) / 1000) * (TAU / 40);
     last = t;
-    draw();
+    render(t);
     requestAnimationFrame(frame);
   }
+
   resize();
-  draw();
-  addEventListener("resize", () => { resize(); draw(); });
-  if (calm) return;
+  render(performance.now());
+  addEventListener("resize", () => {
+    resize();
+    render(performance.now());
+  });
+  canvas.addEventListener("pointerenter", () => (hover = true));
+  canvas.addEventListener("pointerleave", () => (hover = false));
+  canvas.addEventListener("click", (e) => {
+    const box = canvas.getBoundingClientRect();
+    let x = e.clientX - box.left, y = e.clientY - box.top;
+    const { c, R } = geometry();
+    const d = Math.hypot(x - c, y - c);
+    if (d > R * 0.96) {
+      x = c + ((x - c) / d) * R * 0.9;
+      y = c + ((y - c) / d) * R * 0.9;
+    }
+    if (calm) {
+      impact(x, y, performance.now(), c, R);
+      render(performance.now());
+      return;
+    }
+    launch(x, y);
+  });
   new IntersectionObserver(([e]) => {
     running = e.isIntersecting;
     last = 0;

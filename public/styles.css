@@ -253,9 +253,9 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 .copy.done { color: var(--ok); }
 
 .foot-top { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.foot-moon { width: clamp(96px, 19vw, 280px); aspect-ratio: 1; flex: none; opacity: 0; transform: scale(0.92) rotate(-6deg); transition: opacity 1.4s var(--ease) 0.5s, transform 1.6s var(--ease) 0.5s; }
+.foot-moon { width: clamp(150px, 31vw, 460px); margin: -6vw -5vw -6vw -4vw; aspect-ratio: 1; flex: none; cursor: crosshair; touch-action: manipulation; opacity: 0; transform: scale(0.92) rotate(-6deg); transition: opacity 1.4s var(--ease) 0.5s, transform 1.6s var(--ease) 0.5s; }
 .foot.in .foot-moon { opacity: 1; transform: none; }
 @media (max-width: 860px) {
   .foot-word { font-size: 22vw; }
-  .foot-moon { width: 20vw; }
+  .foot-moon { width: 34vw; margin: -8vw -6vw -8vw -4vw; }
 }
