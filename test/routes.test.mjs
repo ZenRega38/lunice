@@ -89,8 +89,8 @@ test("a valid request with a payment is answered 200 and settled once", async ()
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
     const response = await pay(url, await challenge(url), JSON.stringify({ tx: TX, lang: "id" }));
     assert.equal(response.status, 200);
-    const receiptUrl = `${new URL(url).origin}/receipt.html?tx=${TX}&lang=id`;
-    assert.deepEqual(await response.json(), { status: "PAID", network: "stellar:testnet", hash: TX, lang: "id", receiptUrl });
+    const verifyUrl = `${new URL(url).origin}/verify/${TX}?lang=id`;
+    assert.deepEqual(await response.json(), { status: "PAID", network: "stellar:testnet", hash: TX, lang: "id", verifyUrl });
     assert.deepEqual(facilitator.calls, { verify: 1, settle: 1 });
   });
 });
@@ -146,7 +146,7 @@ test("a service can put its name on the receipt page, and a bad name is never se
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
     const required = await challenge(url);
     const send = (extra) => pay(url, required, JSON.stringify({ tx: TX, ...extra }));
-    const good = new URL((await (await send({ brand: "Toko Kopi & Teh", site: "kopi.example.com" })).json()).receiptUrl);
+    const good = new URL((await (await send({ brand: "Toko Kopi & Teh", site: "kopi.example.com" })).json()).verifyUrl);
     assert.equal(good.searchParams.get("brand"), "Toko Kopi & Teh");
     assert.equal(good.searchParams.get("site"), "kopi.example.com");
     const settled = facilitator.calls.settle;
@@ -156,9 +156,12 @@ test("a service can put its name on the receipt page, and a bad name is never se
   });
 });
 
-test("the receipt page's module is served free, and links are https behind a TLS proxy", async () => {
+test("the verify page and its module are served free, and links are https behind a TLS proxy", async () => {
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
     const { origin } = new URL(url);
+    const page = await fetch(`${origin}/verify/${TX}`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-type"), /^text\/html/);
     const module = await fetch(`${origin}/receipt.mjs`);
     assert.equal(module.status, 200);
     assert.match(module.headers.get("content-type"), /^text\/javascript/);

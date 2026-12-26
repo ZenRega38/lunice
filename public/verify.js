@@ -1,7 +1,8 @@
-// /receipt.html?tx=<hash>&lang=en|id: one receipt, to read or save as a PDF.
-// &brand=<name>&site=<host> put a service's own name at the top.
+// /verify/<hash>?lang=en|id: did this payment land? One verdict that fills the screen, then the receipt under it.
+// brand=<name> and site=<host> put a service's own name at the top.
 // The payment is read from the ledger here, by the same code as the paid route, so a link cannot make one up.
-// It can carry any name, though: the page says that Lunice did not check it.
+// It can carry any name, though: the receipt says that Lunice did not check it.
+// Nothing is stored: the ledger is the record, and the PDF is made by the browser when someone asks for it.
 import { BRAND, HASH, SITE, receiptFor } from "/receipt.mjs";
 
 const CIRCLE = {
@@ -10,35 +11,39 @@ const CIRCLE = {
 };
 const WORDS = {
   en: {
-    other: "Bahasa Indonesia", save: "Save as PDF", sub: "Payment receipt", loading: "Reading the ledger…",
+    other: "Bahasa Indonesia", save: "Preview or save as PDF", sub: "Payment receipt", more: "See the details",
+    checking: "Checking…", valid: "Transaction valid", invalid: "Transaction invalid", unverified: "Not verified yet",
+    verified: "Verified by Lunice", checked: "Checked by Lunice", reading: "Reading the Stellar ledger.",
     PAID: "PAID", FAILED: "FAILED", NOT_FOUND: "NOT FOUND",
     failed: "The transaction reached the ledger but failed. No money moved.",
-    missing: "This network has no transaction with this hash.",
+    missing: "Stellar has no transaction with this ID. If it was sent a moment ago, reload in a few seconds.",
     testnet: "Test network. This is not real money.",
     time: "Time", ledger: "Ledger", memo: "Memo", network: "Network", transfer: "Transfer", amount: "Amount", from: "From", to: "To",
     issuer: "Issued by", circle: "Circle (official USDC)", unofficial: "This is not Circle's USDC.",
     several: (n) => `${n} transfers`, none: "No transfer", proof: "Proof on the ledger",
     note: "Read from the Stellar ledger when this page was opened. Open the code above to check it on StellarExpert.",
     powered: "Powered by", unchecked: (name) => `The name "${name}" was set by whoever made this link. Lunice checks the payment, not the name.`,
-    badLink: "This link has no valid transaction hash.", down: "The ledger could not be read. Reload to try again.",
+    badLink: "The ID in this link is not a Stellar transaction ID.", down: "The ledger could not be read, so this says nothing about the payment. Reload to try again.",
   },
   id: {
-    other: "English", save: "Simpan PDF", sub: "Struk pembayaran", loading: "Membaca ledger…",
+    other: "English", save: "Preview atau simpan PDF", sub: "Struk pembayaran", more: "Lihat detail",
+    checking: "Memeriksa…", valid: "Transaksi valid", invalid: "Transaksi tidak valid", unverified: "Belum terverifikasi",
+    verified: "Diverifikasi oleh Lunice", checked: "Diperiksa oleh Lunice", reading: "Sedang membaca ledger Stellar.",
     PAID: "LUNAS", FAILED: "GAGAL", NOT_FOUND: "TIDAK DITEMUKAN",
     failed: "Transaksi tercatat tetapi gagal. Tidak ada uang yang berpindah.",
-    missing: "Jaringan ini tidak punya transaksi dengan hash tersebut.",
+    missing: "Stellar tidak punya transaksi dengan ID ini. Kalau baru saja dikirim, muat ulang beberapa detik lagi.",
     testnet: "Jaringan uji coba. Ini bukan uang sungguhan.",
     time: "Waktu", ledger: "Ledger", memo: "Memo", network: "Jaringan", transfer: "Transfer", amount: "Jumlah", from: "Dari", to: "Ke",
     issuer: "Penerbit", circle: "Circle (USDC resmi)", unofficial: "Ini bukan USDC dari Circle.",
     several: (n) => `${n} transfer`, none: "Tanpa transfer", proof: "Bukti di blockchain",
     note: "Dibaca dari ledger Stellar saat halaman ini dibuka. Buka kode di atas untuk memeriksanya di StellarExpert.",
     powered: "Powered by", unchecked: (name) => `Nama "${name}" diisi oleh pembuat link ini. Lunice memeriksa pembayarannya, bukan namanya.`,
-    badLink: "Link ini tidak berisi hash transaksi yang benar.", down: "Ledger tidak bisa dibaca. Muat ulang untuk mencoba lagi.",
+    badLink: "ID di link ini bukan ID transaksi Stellar.", down: "Ledger sedang tidak bisa dibaca, jadi pembayaran ini belum bisa dipastikan. Muat ulang untuk mencoba lagi.",
   },
 };
 
 const params = new URLSearchParams(location.search);
-const tx = params.get("tx") ?? "";
+const tx = location.pathname.split("/")[2] ?? "";
 let lang = params.get("lang") === "id" ? "id" : "en";
 const brand = BRAND.test(params.get("brand") ?? "") ? params.get("brand") : "";
 const site = brand && SITE.test(params.get("site") ?? "") ? params.get("site") : "";
@@ -46,9 +51,8 @@ let network;
 let receipt;
 let problem;
 
-const paper = document.getElementById("paper");
-const langButton = document.getElementById("lang");
-const saveButton = document.getElementById("save");
+const $ = (id) => document.getElementById(id);
+const SIGNS = { checking: "", valid: "M14 25l7 7 14-15", invalid: "M16 16l16 16M32 16L16 32", unverified: "M15 24h18" };
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -65,6 +69,15 @@ function money(amount) {
   return whole.replace(/\B(?=(\d{3})+$)/g, group) + point + decimals;
 }
 
+const codeOf = (t) => t.asset.split(":")[0];
+const isImitation = (t) => codeOf(t).toUpperCase() === "USDC" && t.asset !== CIRCLE[network];
+
+function headline(w) {
+  const { transfers } = receipt;
+  if (transfers.length === 1) return `${money(transfers[0].amount)} ${codeOf(transfers[0])}`;
+  return transfers.length ? w.several(transfers.length) : w.none;
+}
+
 function transferSection(t, w, label) {
   const [code, issuer] = t.asset.split(":");
   const official = t.asset === CIRCLE[network];
@@ -72,7 +85,7 @@ function transferSection(t, w, label) {
   if (issuer) rows.push(row(w.issuer, official ? w.circle : issuer, official ? "" : "long"));
   rows.push(row(w.from, t.from, "long"), row(w.to, t.to, "long"));
   const section = el("section", {}, el("h2", {}, label), el("dl", {}, ...rows));
-  if (issuer && !official && code.toUpperCase() === "USDC") section.append(el("p", { className: "note warn" }, w.unofficial));
+  if (isImitation(t)) section.append(el("p", { className: "note warn" }, w.unofficial));
   return section;
 }
 
@@ -81,64 +94,78 @@ const footer = (w) =>
     el("p", {}, `${w.powered} `, el("a", { href: "/" }, "Lunice")),
     el("p", { className: "note" }, w.unchecked(brand)));
 
+function renderVerdict(w) {
+  let state = "checking";
+  let line = w.reading;
+  if (problem === "down") [state, line] = ["unverified", w.down];
+  else if (problem) [state, line] = ["invalid", w[problem]];
+  else if (receipt?.status === "NOT_FOUND") [state, line] = ["invalid", w.missing];
+  else if (receipt?.status === "FAILED") [state, line] = ["invalid", w.failed];
+  else if (receipt) [state, line] = ["valid", headline(w)];
+  $("verdict").dataset.state = state;
+  $("sign").setAttribute("d", SIGNS[state]);
+  $("title").textContent = w[state];
+  $("by").textContent = { valid: w.verified, invalid: w.checked }[state] ?? "";
+  $("line").textContent = line;
+  const alerts = [];
+  if (network === "stellar:testnet") alerts.push(w.testnet);
+  if (receipt?.transfers.some(isImitation)) alerts.push(w.unofficial);
+  $("alert").textContent = alerts.join(" ");
+  $("alert").hidden = alerts.length === 0;
+}
+
 function render() {
   const w = WORDS[lang];
   document.documentElement.lang = lang;
-  langButton.textContent = w.other;
-  saveButton.textContent = w.save;
-  saveButton.disabled = !receipt?.explorer;
-  paper.setAttribute("aria-busy", String(!receipt && !problem));
-  const header = el("header", {}, el("h1", {}, brand || "Lunice"));
-  if (site) header.append(el("p", { className: "site" }, site));
-  header.append(el("p", { className: "sub" }, w.sub));
-  if (!receipt) {
-    paper.replaceChildren(header, el("section", {}, el("p", {}, problem ? w[problem] : w.loading)));
-    return;
-  }
+  $("lang").textContent = w.other;
+  $("save").textContent = w.save;
+  $("more").textContent = w.more;
+  renderVerdict(w);
+  // Without a transaction on the ledger there is nothing to show under the verdict, and nothing to print.
+  const found = Boolean(receipt?.explorer);
+  $("more").hidden = $("details").hidden = !found;
+  if (!found) return;
 
   // The print dialog proposes the title as the file name.
   document.title = `${brand || "Lunice"} ${w[receipt.status]} ${receipt.hash.slice(0, 8)}`;
+  const header = el("header", {}, el("h2", { className: "name" }, brand || "Lunice"));
+  if (site) header.append(el("p", { className: "site" }, site));
+  header.append(el("p", { className: "sub" }, w.sub));
   const { transfers } = receipt;
   const total = el("section", { className: "total" });
-  if (receipt.status === "PAID") {
-    const only = transfers.length === 1 ? `${money(transfers[0].amount)} ${transfers[0].asset.split(":")[0]}` : "";
-    total.append(el("p", { className: "amount" }, only || (transfers.length ? w.several(transfers.length) : w.none)));
-  }
+  if (receipt.status === "PAID") total.append(el("p", { className: "amount" }, headline(w)));
   total.append(el("p", { className: `status ${receipt.status}` }, w[receipt.status]));
   if (receipt.status === "FAILED") total.append(el("p", { className: "note" }, w.failed));
-  if (receipt.status === "NOT_FOUND") total.append(el("p", { className: "note" }, w.missing));
   if (network === "stellar:testnet") total.append(el("p", { className: "testnet" }, w.testnet));
 
   const facts = [row(w.network, network === "stellar:testnet" ? "Stellar testnet" : "Stellar mainnet")];
-  if (receipt.closedAt) {
-    const time = new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-GB", {
-      day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short",
-    });
-    facts.unshift(row(w.time, time.format(new Date(receipt.closedAt))));
-    facts.push(row(w.ledger, String(receipt.ledger)));
-  }
+  const time = new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-GB", {
+    day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short",
+  });
+  facts.unshift(row(w.time, time.format(new Date(receipt.closedAt))));
+  facts.push(row(w.ledger, String(receipt.ledger)));
   if (receipt.memo) facts.push(row(w.memo, receipt.memo));
 
-  const proof = receipt.explorer
-    ? [el("h2", {}, w.proof), el("a", { className: "hash", href: receipt.explorer }, receipt.hash), el("p", { className: "note" }, w.note)]
-    : [el("span", { className: "hash" }, receipt.hash)];
-  paper.replaceChildren(
+  $("paper").replaceChildren(
     header,
     total,
     el("section", {}, el("dl", {}, ...facts)),
     ...transfers.map((t, i) => transferSection(t, w, transfers.length > 1 ? `${w.transfer} ${i + 1}` : w.transfer)),
-    el("section", {}, ...proof),
+    el("section", {},
+      el("h2", {}, w.proof),
+      el("a", { className: "hash", href: receipt.explorer }, receipt.hash),
+      el("p", { className: "note" }, w.note)),
     ...(brand ? [footer(w)] : []),
   );
 }
 
-langButton.addEventListener("click", () => {
+$("lang").addEventListener("click", () => {
   lang = lang === "id" ? "en" : "id";
   params.set("lang", lang);
   history.replaceState(null, "", `?${params}`);
   render();
 });
-saveButton.addEventListener("click", () => window.print());
+$("save").addEventListener("click", () => window.print());
 
 render();
 if (!HASH.test(tx)) {

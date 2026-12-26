@@ -7,7 +7,8 @@ import { BRAND, HASH, HorizonUnavailable, SITE, receiptFor } from "./receipt.mjs
 export const PRICE = "$0.01";
 export const LIFETIME_SECONDS = 60;
 export const ROUTE = "/paid";
-// The receipt page (public/receipt.html) reads the ledger with this same module.
+// The verify page reads the ledger with the same module as the paid route.
+const VERIFY_PAGE = fs.readFileSync(new URL("./verify.html", import.meta.url), "utf8");
 const RECEIPT_MODULE = fs.readFileSync(new URL("./receipt.mjs", import.meta.url), "utf8");
 const DESCRIPTION = "A receipt for one Stellar transaction: PAID, FAILED or NOT_FOUND, read from the ledger.";
 
@@ -34,7 +35,7 @@ export function openapi(network, origin = "") {
                   properties: {
                     tx: { type: "string", pattern: "^[0-9a-fA-F]{64}$", description: "Stellar transaction hash" },
                     lang: { type: "string", enum: ["en", "id"], default: "en" },
-                    brand: { type: "string", maxLength: 40, description: "Your service's name, as the heading of the receiptUrl page" },
+                    brand: { type: "string", maxLength: 40, description: "Your service's name, as the heading of the verifyUrl page" },
                     site: { type: "string", description: "Your site under that name, as a host name: shop.example.com. Needs brand." },
                   },
                 },
@@ -42,7 +43,7 @@ export function openapi(network, origin = "") {
             },
           },
           responses: {
-            200: { description: "Receipt: status PAID, FAILED or NOT_FOUND, with ledger, closedAt, transfers, explorer, summary, and receiptUrl: a page to read, share or save as PDF." },
+            200: { description: "Receipt: status PAID, FAILED or NOT_FOUND, with ledger, closedAt, transfers, explorer, summary, and verifyUrl: a page to read, share or save as PDF." },
             400: { description: "Malformed body. Not charged." },
             402: { description: "Payment required. Terms in the PAYMENT-REQUIRED header." },
             503: { description: "Horizon unreachable. Not charged." },
@@ -62,7 +63,7 @@ export function llmsTxt(network, origin = "") {
 - Endpoint: POST ${origin}${ROUTE} with JSON {"tx": "<64 hex hash>", "lang": "en" | "id"}
 - Unpaid requests get 402 with the terms in the PAYMENT-REQUIRED header (x402 v2, scheme exact).
 - Pay with any x402 client, e.g. @x402/fetch + @x402/stellar (createEd25519Signer).
-- The receipt has a receiptUrl: a page a person can read, share or save as a PDF.
+- The receipt has a verifyUrl: a page a person can read, share or save as a PDF.
   Add "brand" (your service's name) and "site" (your host name) to the body to put them at the top of that page.
 - 400 for a malformed hash and 503 when Horizon is down: neither is charged.
 - OpenAPI: ${origin}/openapi.json
@@ -85,6 +86,7 @@ export function createRoutes({ facilitatorClient, network, payTo, receipt = rece
   router.get("/openapi.json", (req, res) => res.json(openapi(network, originOf(req))));
   router.get("/llms.txt", (req, res) => res.type("text/plain").send(llmsTxt(network, originOf(req))));
 
+  router.get("/verify/:id", (_req, res) => res.type("html").send(VERIFY_PAGE));
   router.get("/receipt.mjs", (_req, res) => res.type("text/javascript").send(RECEIPT_MODULE));
 
   router.use(
@@ -117,9 +119,9 @@ export function createRoutes({ facilitatorClient, network, payTo, receipt = rece
     }
     try {
       const found = await receipt(tx, network, { lang });
-      const query = new URLSearchParams({ tx: tx.toLowerCase(), lang, ...(brand && { brand }), ...(site && { site }) });
-      const receiptUrl = `${originOf(req)}/receipt.html?${query}`;
-      return res.json({ ...found, receiptUrl: found.status === "NOT_FOUND" ? null : receiptUrl });
+      const query = new URLSearchParams({ lang, ...(brand && { brand }), ...(site && { site }) });
+      const verifyUrl = `${originOf(req)}/verify/${tx.toLowerCase()}?${query}`;
+      return res.json({ ...found, verifyUrl: found.status === "NOT_FOUND" ? null : verifyUrl });
     } catch (error) {
       if (error instanceof HorizonUnavailable) return res.status(503).json({ error: "Horizon is unreachable; you were not charged" });
       throw error;
