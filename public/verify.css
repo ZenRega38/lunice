@@ -86,12 +86,12 @@ a { color: inherit; }
 .qr svg { display: block; shape-rendering: crispEdges; }
 .note { margin-top: 10px; font-size: 12px; }
 
-@page { size: 110mm 230mm; margin: 8mm; }
+/* The PDF is the receipt as it looks on screen: verify.js sets the page to the receipt's own size. The white edge is
+   the receipt's padding, not a page margin, because the print dialog can switch page margins off. */
+@page { margin: 0; }
 @media print {
-  body { background: none; font-size: 9.5pt; }
+  html, body { background: none; }
   .verdict, .save { display: none; }
   .details { min-height: 0; padding: 0; background: none; border-radius: 0; }
-  .paper { max-width: none; padding: 0; }
-  .paper section { margin-top: 12px; padding-top: 12px; }
-  .qr { width: 27mm; }
+  .paper { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
