@@ -191,6 +191,14 @@ $("lang").addEventListener("click", () => {
 });
 $("save").addEventListener("click", () => window.print());
 
+// One PDF page, exactly as large as the receipt. Past the largest page a PDF can have, the browser splits it instead.
+const pageSize = document.head.appendChild(document.createElement("style"));
+new ResizeObserver(() => {
+  if (matchMedia("print").matches) return;
+  const { width, height } = $("paper").getBoundingClientRect();
+  if (width) pageSize.textContent = height < 14000 ? `@page { size: ${Math.ceil(width)}px ${Math.ceil(height) + 1}px; }` : "";
+}).observe($("paper"));
+
 render();
 if (!HASH.test(tx)) {
   problem = "badLink";
