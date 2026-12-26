@@ -36,9 +36,12 @@ This is a real receipt, for the payment Wasit made to Lunice during its own test
     }
   ],
   "explorer": "https://stellar.expert/explorer/testnet/tx/fc01e4371cdb8e29ca61e99ca78f1aef236f5324d1f852e95c3fa9626f4102bd",
-  "summary": "Paid. Ledger 6360039 recorded 0.0100000 USDC at 2026-12-21T03:30:51Z."
+  "summary": "Paid. Ledger 6360039 recorded 0.0100000 USDC at 2026-12-21T03:30:51Z.",
+  "receiptUrl": "https://lunice.vercel.app/receipt.html?tx=fc01e437…02bd&lang=en"
 }
 ```
+
+`receiptUrl` opens the same receipt as a page for people, in English or Indonesian, with a button that saves it as a PDF. The page reads the ledger itself, so a link cannot show a made-up payment. It is `null` when the status is `NOT_FOUND`.
 
 | `status` | Meaning |
 | --- | --- |

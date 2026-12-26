@@ -3,6 +3,7 @@
 | Endpoint | Returns |
 | --- | --- |
 | `GET /` | The landing page |
+| `GET /receipt.html?tx=<hash>&lang=en` | One receipt as a page, to read or save as a PDF |
 | `GET /health` | `{"ok": true, "network": "stellar:pubnet"}` |
 | `GET /openapi.json` | OpenAPI 3.1, with an advisory `x-payment-info` offer |
 | `GET /llms.txt` | A short plain-text description for language models |

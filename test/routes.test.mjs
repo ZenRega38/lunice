@@ -89,7 +89,8 @@ test("a valid request with a payment is answered 200 and settled once", async ()
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
     const response = await pay(url, await challenge(url), JSON.stringify({ tx: TX, lang: "id" }));
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { status: "PAID", network: "stellar:testnet", hash: TX, lang: "id" });
+    const receiptUrl = `${new URL(url).origin}/receipt.html?tx=${TX}&lang=id`;
+    assert.deepEqual(await response.json(), { status: "PAID", network: "stellar:testnet", hash: TX, lang: "id", receiptUrl });
     assert.deepEqual(facilitator.calls, { verify: 1, settle: 1 });
   });
 });
@@ -138,5 +139,18 @@ test("/openapi.json and /llms.txt are free and describe the paid route", async (
     assert.equal(doc.paths[ROUTE].post["x-payment-info"].offers[0].network, "stellar:pubnet");
     const txt = await (await fetch(url.replace(ROUTE, "/llms.txt"))).text();
     assert.match(txt, /POST \S+\/paid/);
+  });
+});
+
+test("the receipt page's module is served free, and links are https behind a TLS proxy", async () => {
+  await withSeller("stellar:testnet", async ({ url, facilitator }) => {
+    const { origin } = new URL(url);
+    const module = await fetch(`${origin}/receipt.mjs`);
+    assert.equal(module.status, 200);
+    assert.match(module.headers.get("content-type"), /^text\/javascript/);
+    assert.match(await module.text(), /export async function receiptFor/);
+    const text = await (await fetch(`${origin}/llms.txt`, { headers: { "x-forwarded-proto": "https" } })).text();
+    assert.match(text, /POST https:\/\//);
+    assert.deepEqual(facilitator.calls, { verify: 0, settle: 0 });
   });
 });

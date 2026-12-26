@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import express from "express";
 import { paymentMiddlewareFromConfig } from "@x402/express";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
@@ -6,6 +7,8 @@ import { HASH, HorizonUnavailable, receiptFor } from "./receipt.mjs";
 export const PRICE = "$0.01";
 export const LIFETIME_SECONDS = 60;
 export const ROUTE = "/paid";
+// The receipt page (public/receipt.html) reads the ledger with this same module.
+const RECEIPT_MODULE = fs.readFileSync(new URL("./receipt.mjs", import.meta.url), "utf8");
 const DESCRIPTION = "A receipt for one Stellar transaction: PAID, FAILED or NOT_FOUND, read from the ledger.";
 
 export function openapi(network, origin = "") {
@@ -37,7 +40,7 @@ export function openapi(network, origin = "") {
             },
           },
           responses: {
-            200: { description: "Receipt: status PAID, FAILED or NOT_FOUND, with ledger, closedAt, transfers, explorer, summary." },
+            200: { description: "Receipt: status PAID, FAILED or NOT_FOUND, with ledger, closedAt, transfers, explorer, summary, and receiptUrl: a page to read, share or save as PDF." },
             400: { description: "Malformed body. Not charged." },
             402: { description: "Payment required. Terms in the PAYMENT-REQUIRED header." },
             503: { description: "Horizon unreachable. Not charged." },
@@ -57,6 +60,7 @@ export function llmsTxt(network, origin = "") {
 - Endpoint: POST ${origin}${ROUTE} with JSON {"tx": "<64 hex hash>", "lang": "en" | "id"}
 - Unpaid requests get 402 with the terms in the PAYMENT-REQUIRED header (x402 v2, scheme exact).
 - Pay with any x402 client, e.g. @x402/fetch + @x402/stellar (createEd25519Signer).
+- The receipt has a receiptUrl: a page a person can read, share or save as a PDF.
 - 400 for a malformed hash and 503 when Horizon is down: neither is charged.
 - OpenAPI: ${origin}/openapi.json
 `;
@@ -64,7 +68,8 @@ export function llmsTxt(network, origin = "") {
 
 export function createRoutes({ facilitatorClient, network, payTo, receipt = receiptFor }) {
   const router = express.Router();
-  const originOf = (req) => `${req.protocol}://${req.get("host")}`;
+  // Vercel ends TLS in front of the app, so req.protocol says http there.
+  const originOf = (req) => `${req.get("x-forwarded-proto") === "https" ? "https" : req.protocol}://${req.get("host")}`;
 
   router.use((_req, res, next) => {
     res.set("Access-Control-Allow-Origin", "*");
@@ -76,6 +81,8 @@ export function createRoutes({ facilitatorClient, network, payTo, receipt = rece
   router.get("/health", (_req, res) => res.json({ ok: true, network }));
   router.get("/openapi.json", (req, res) => res.json(openapi(network, originOf(req))));
   router.get("/llms.txt", (req, res) => res.type("text/plain").send(llmsTxt(network, originOf(req))));
+
+  router.get("/receipt.mjs", (_req, res) => res.type("text/javascript").send(RECEIPT_MODULE));
 
   router.use(
     paymentMiddlewareFromConfig(
@@ -99,7 +106,9 @@ export function createRoutes({ facilitatorClient, network, payTo, receipt = rece
     }
     if (lang !== "en" && lang !== "id") return res.status(400).json({ error: 'lang must be "en" or "id"' });
     try {
-      return res.json(await receipt(tx, network, { lang }));
+      const found = await receipt(tx, network, { lang });
+      const receiptUrl = `${originOf(req)}/receipt.html?tx=${tx.toLowerCase()}&lang=${lang}`;
+      return res.json({ ...found, receiptUrl: found.status === "NOT_FOUND" ? null : receiptUrl });
     } catch (error) {
       if (error instanceof HorizonUnavailable) return res.status(503).json({ error: "Horizon is unreachable; you were not charged" });
       throw error;
