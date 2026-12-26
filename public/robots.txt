@@ -1,0 +1,5 @@
+# /verify/ pages carry a noindex tag. They are not blocked here, because a crawler has to open a page to see the tag.
+User-agent: *
+Allow: /
+
+Sitemap: https://lunice.vercel.app/sitemap.xml
