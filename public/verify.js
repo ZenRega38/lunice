@@ -4,6 +4,7 @@
 // It can carry any name, though: the receipt says that Lunice did not check it.
 // Nothing is stored: the ledger is the record, and the PDF is made by the browser when someone asks for it.
 import { BRAND, HASH, SITE, receiptFor } from "/receipt.mjs";
+import qrcode from "/qrcode.mjs";
 
 const CIRCLE = {
   "stellar:pubnet": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
@@ -20,8 +21,8 @@ const WORDS = {
     testnet: "Test network. This is not real money.",
     time: "Time", ledger: "Ledger", memo: "Memo", network: "Network", transfer: "Transfer", amount: "Amount", from: "From", to: "To",
     issuer: "Issued by", circle: "Circle (official USDC)", unofficial: "This is not Circle's USDC.",
-    several: (n) => `${n} transfers`, none: "No transfer", proof: "Proof on the ledger",
-    note: "Read from the Stellar ledger when this page was opened. Open the code above to check it on StellarExpert.",
+    several: (n) => `${n} transfers`, none: "No transfer", id: "Lunice verification ID", scan: "Scan to verify",
+    note: "Opens this receipt on Lunice, read again from the Stellar ledger.", explorer: "See it on StellarExpert",
     powered: "Powered by", unchecked: (name) => `The name "${name}" was set by whoever made this link. Lunice checks the payment, not the name.`,
     badLink: "The ID in this link is not a Stellar transaction ID.", down: "The ledger could not be read, so this says nothing about the payment. Reload to try again.",
   },
@@ -35,8 +36,8 @@ const WORDS = {
     testnet: "Jaringan uji coba. Ini bukan uang sungguhan.",
     time: "Waktu", ledger: "Ledger", memo: "Memo", network: "Jaringan", transfer: "Transfer", amount: "Jumlah", from: "Dari", to: "Ke",
     issuer: "Penerbit", circle: "Circle (USDC resmi)", unofficial: "Ini bukan USDC dari Circle.",
-    several: (n) => `${n} transfer`, none: "Tanpa transfer", proof: "Bukti di blockchain",
-    note: "Dibaca dari ledger Stellar saat halaman ini dibuka. Buka kode di atas untuk memeriksanya di StellarExpert.",
+    several: (n) => `${n} transfer`, none: "Tanpa transfer", id: "ID verifikasi Lunice", scan: "Scan untuk verifikasi",
+    note: "Membuka struk ini di Lunice, dibaca ulang dari ledger Stellar.", explorer: "Lihat di StellarExpert",
     powered: "Powered by", unchecked: (name) => `Nama "${name}" diisi oleh pembuat link ini. Lunice memeriksa pembayarannya, bukan namanya.`,
     badLink: "ID di link ini bukan ID transaksi Stellar.", down: "Ledger sedang tidak bisa dibaca, jadi pembayaran ini belum bisa dipastikan. Muat ulang untuk mencoba lagi.",
   },
@@ -44,7 +45,8 @@ const WORDS = {
 
 const params = new URLSearchParams(location.search);
 const tx = location.pathname.split("/")[2] ?? "";
-let lang = params.get("lang") === "id" ? "id" : "en";
+// A scanned code carries no language, so the phone's own decides.
+let lang = (params.get("lang") ?? navigator.language).startsWith("id") ? "id" : "en";
 const brand = BRAND.test(params.get("brand") ?? "") ? params.get("brand") : "";
 const site = brand && SITE.test(params.get("site") ?? "") ? params.get("site") : "";
 let network;
@@ -67,6 +69,24 @@ function money(amount) {
   const decimals = part.replace(/0+$/, "").padEnd(2, "0");
   const [group, point] = lang === "id" ? [".", ","] : [",", "."];
   return whole.replace(/\B(?=(\d{3})+$)/g, group) + point + decimals;
+}
+
+function qr(text) {
+  const code = qrcode(0, "M");
+  code.addData(text);
+  code.make();
+  const n = code.getModuleCount();
+  let d = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `-4 -4 ${n + 8} ${n + 8}`);
+  svg.setAttribute("class", "qr");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "QR");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", d);
+  svg.append(path);
+  return svg;
 }
 
 const codeOf = (t) => t.asset.split(":")[0];
@@ -145,16 +165,21 @@ function render() {
   facts.unshift(row(w.time, time.format(new Date(receipt.closedAt))));
   facts.push(row(w.ledger, String(receipt.ledger)));
   if (receipt.memo) facts.push(row(w.memo, receipt.memo));
+  // The bare link: whoever scans a printed receipt gets Lunice's own page, not the name the receipt was made with.
+  const verifyUrl = `${location.origin}/verify/${receipt.hash}`;
+  facts.push(row(w.id, el("a", { href: verifyUrl }, receipt.hash), "long"));
 
   $("paper").replaceChildren(
     header,
     total,
     el("section", {}, el("dl", {}, ...facts)),
     ...transfers.map((t, i) => transferSection(t, w, transfers.length > 1 ? `${w.transfer} ${i + 1}` : w.transfer)),
-    el("section", {},
-      el("h2", {}, w.proof),
-      el("a", { className: "hash", href: receipt.explorer }, receipt.hash),
-      el("p", { className: "note" }, w.note)),
+    el("section", { className: "seal" },
+      qr(verifyUrl),
+      el("div", {},
+        el("h2", {}, w.scan),
+        el("p", { className: "note" }, w.note),
+        el("p", { className: "note" }, el("a", { href: receipt.explorer }, w.explorer)))),
     ...(brand ? [footer(w)] : []),
   );
 }

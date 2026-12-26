@@ -80,7 +80,9 @@ dl > .long { display: block; }
 .long dd { text-align: left; font-size: 12px; font-weight: 400; word-break: break-all; }
 .warn { color: var(--bad); }
 a { color: inherit; }
-.hash { display: block; font-size: 12px; word-break: break-all; }
+.seal { display: flex; align-items: center; gap: 16px; }
+.seal h2, .seal .note { margin: 0 0 4px; }
+.qr { flex: none; width: 116px; border: 1.5px solid var(--ink); border-radius: 10px; shape-rendering: crispEdges; }
 .note { margin-top: 10px; font-size: 12px; }
 
 @page { size: 110mm 230mm; margin: 8mm; }
@@ -90,4 +92,5 @@ a { color: inherit; }
   .details { min-height: 0; padding: 0; background: none; border-radius: 0; }
   .paper { max-width: none; padding: 0; }
   .paper section { margin-top: 12px; padding-top: 12px; }
+  .qr { width: 27mm; }
 }
