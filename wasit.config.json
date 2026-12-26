@@ -25,7 +25,7 @@
       "rpcUrl": "https://mainnet.sorobanrpc.com",
       "maxRunUsd": 1,
       "pinned": {
-        "payTo": "GBIU4CHA26FC74V63GMOP2KUBZ377OTPTO5LWKZLCNMFGQGZ6NNFTUWY",
+        "payTo": "GCHNLRAG776LHW3PUMWKDB7WCFORRS3X3C3COEUO24Z2E6GLEEIVPQSW",
         "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
       }
     },
@@ -36,7 +36,7 @@
       "rpcUrl": "https://mainnet.sorobanrpc.com",
       "maxRunUsd": 1,
       "pinned": {
-        "payTo": "GBIU4CHA26FC74V63GMOP2KUBZ377OTPTO5LWKZLCNMFGQGZ6NNFTUWY",
+        "payTo": "GCHNLRAG776LHW3PUMWKDB7WCFORRS3X3C3COEUO24Z2E6GLEEIVPQSW",
         "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
       }
     }
