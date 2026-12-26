@@ -2,7 +2,7 @@
 // It runs a copy of server.mjs in a temporary folder with a config of its own, so your wasit.config.json is not used.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -67,6 +67,41 @@ test("a config that is not JSON is refused", () => {
     assert.equal(run.status, 2);
     assert.match(run.stderr, /not valid JSON/);
   } finally {
+    fs.writeFileSync(config, saved);
+  }
+});
+
+// On Vercel an idle instance is frozen right after it starts. A second /supported call was cut off there, and the first
+// buyer after a quiet period got a 502.
+test("the seller asks /supported once, so the first request does not depend on a second answer", async () => {
+  const config = path.join(folder, "wasit.config.json");
+  const saved = fs.readFileSync(config, "utf8");
+  fs.writeFileSync(config, saved.replaceAll(PLACEHOLDER_PAY_TO, "GCHNLRAG776LHW3PUMWKDB7WCFORRS3X3C3COEUO24Z2E6GLEEIVPQSW"));
+  fs.writeFileSync(
+    path.join(folder, "facilitator.mjs"),
+    `let calls = 0;
+globalThis.fetch = async (url) => {
+  if (!String(url).endsWith("/supported") || ++calls > 1) throw new DOMException("timed out", "TimeoutError");
+  return Response.json({ kinds: [{ x402Version: 2, scheme: "exact", network: "stellar:testnet", extra: { areFeesSponsored: true } }], extensions: [], signers: {} });
+};`,
+  );
+  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, PORT: "4498" };
+  const seller = spawn(process.execPath, ["--import", "./facilitator.mjs", "server.mjs"], { cwd: folder, env });
+  try {
+    let output = "";
+    await new Promise((resolve, reject) => {
+      const read = (chunk) => (output += chunk).includes("seller ready") && resolve();
+      seller.stdout.on("data", read);
+      seller.stderr.on("data", read);
+      seller.on("exit", () => reject(new Error(output)));
+    });
+    const res = await fetch("http://127.0.0.1:4498/paid", { method: "POST" });
+    assert.equal(res.status, 402);
+    assert.ok(res.headers.get("payment-required"));
+  } finally {
+    const gone = new Promise((resolve) => seller.on("exit", resolve));
+    seller.kill();
+    await gone;
     fs.writeFileSync(config, saved);
   }
 });

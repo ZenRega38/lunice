@@ -62,6 +62,10 @@ console.log(
     `fees sponsored: ${kind.extra?.areFeesSponsored === true ? "yes" : "no"}`,
 );
 
+// The payment middleware asks /supported again on start. On Vercel an idle instance is frozen during that second
+// call, and the next buyer got a 502 when it timed out. The answer checked above is the same one, so reuse it.
+facilitatorClient.getSupported = async () => supported;
+
 const app = express();
 app.disable("x-powered-by");
 app.use(express.static(fileURLToPath(new URL("./public", import.meta.url))));
