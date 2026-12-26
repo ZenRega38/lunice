@@ -1,3 +1,9 @@
+---
+description: >-
+  Your first paid receipt in one file of Node, and how to see the price without paying.
+icon: bolt
+---
+
 # Quickstart for agents
 
 You need a Stellar account with a USDC trustline and a little USDC. No XLM is needed for fees, because the facilitator pays them.
@@ -28,7 +34,9 @@ console.log(await res.json());
 
 The answer has a `verifyUrl`: a page you can give to a person, with a receipt they can save as a PDF. See [The verify page](api/verify-page.md).
 
+{% hint style="warning" %}
 Keep the secret key in the environment, never in code or a repository.
+{% endhint %}
 
 ## See the bill without paying
 

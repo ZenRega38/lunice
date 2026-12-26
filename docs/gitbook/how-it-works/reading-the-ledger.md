@@ -1,3 +1,9 @@
+---
+description: >-
+  Where a receipt comes from, and which transfers it lists.
+icon: book-open
+---
+
 # Reading the ledger
 
 Lunice reads [Horizon](https://developers.stellar.org/docs/data/apis/horizon), which keeps the full history of the network. Soroban RPC keeps only a short window, so an older payment could not be confirmed from it.

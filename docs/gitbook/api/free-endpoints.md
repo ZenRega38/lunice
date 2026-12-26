@@ -1,3 +1,9 @@
+---
+description: >-
+  What you can open without paying.
+icon: gift
+---
+
 # Free endpoints
 
 | Endpoint | Returns |

@@ -1,3 +1,9 @@
+---
+description: >-
+  The parts of Stellar that Lunice uses, and what each one does.
+icon: cubes
+---
+
 # Stellar components
 
 | Component | Role in Lunice |
