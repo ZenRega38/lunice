@@ -43,7 +43,7 @@ This is a real receipt, for the payment Wasit made to Lunice during its own test
 }
 ```
 
-`verifyUrl` opens the same receipt as a page for people, in English or Indonesian, with a button that saves it as a PDF. The page reads the ledger itself, so a link cannot show a made-up payment. It is `null` when the status is `NOT_FOUND`.
+`verifyUrl` opens the same receipt as a page for people, in English or Indonesian, with a button that saves it as a PDF. The page reads the ledger itself, so a link cannot show a made-up payment. It is `null` when the status is `NOT_FOUND`. More in [The verify page](verify-page.md).
 
 With `brand` and `site`, the page carries your name at the top and "Powered by Lunice" at the bottom. It also says that Lunice checked the payment and not the name, because anyone can send any name.
 

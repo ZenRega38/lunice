@@ -165,7 +165,7 @@
       <div class="block-head" data-reveal>
         <p class="num">For agents</p>
         <h2>Wrap fetch once</h2>
-        <p>Any x402 client works. In Node, every 402 is then paid for you. Keep the secret key in the environment, never in code.</p>
+        <p>Any x402 client works. In Node, every 402 is then paid for you. Keep the secret key in the environment, never in code. <a href="https://lunice.gitbook.io/docs/how-to-use/developers">Step-by-step guide</a></p>
       </div>
       <div class="code-wrap" data-reveal>
         <button class="copy" type="button" data-copy="agent-code">copy</button>
@@ -183,21 +183,36 @@
   headers: { <span class="s">"content-type"</span>: <span class="s">"application/json"</span> },
   body: JSON.stringify({ tx: hash }),
 });
-<span class="k">const</span> receipt = <span class="k">await</span> res.json(); <span class="c">// { status: "PAID", transfers: [...], ledger, closedAt }</span></code></pre>
+<span class="k">const</span> receipt = <span class="k">await</span> res.json(); <span class="c">// { status: "PAID", transfers: [...], ledger, closedAt, verifyUrl }</span></code></pre>
       </div>
+    </section>
+
+    <section class="block loop" id="people">
+      <div class="block-head" data-reveal>
+        <p class="num">For people</p>
+        <h2>A receipt anyone<br>can check</h2>
+        <p>Every receipt for a transaction on the ledger comes with a <code>verifyUrl</code>. It opens a page that says if the payment is valid, and saves it as a PDF with a QR code that leads back to that page. The page reads the ledger each time, so a link cannot show a made-up payment. <a href="https://lunice.gitbook.io/docs/how-to-use/everyone">How to check a payment</a></p>
+      </div>
+      <dl class="rows wide" data-reveal>
+        <div class="row"><dt>green check</dt><dd>on the ledger, and it succeeded</dd></div>
+        <div class="row"><dt>red cross</dt><dd>failed, or no such transaction</dd></div>
+        <div class="row"><dt>yellow dash</dt><dd>the ledger could not be read just now</dd></div>
+        <div class="row"><dt><code>brand</code>, <code>site</code></dt><dd>your name on top, "Powered by Lunice" below</dd></div>
+      </dl>
     </section>
 
     <section class="block loop">
       <div class="block-head" data-reveal>
         <p class="num">The loop</p>
         <h2>Wasit checks Lunice.<br>Lunice checks Wasit.</h2>
-        <p><i>Wasit</i> is Indonesian for referee. To test this service it pays Lunice a real cent and looks for the transfer on-chain. That payment is a Stellar transaction like any other, so Lunice writes a receipt for it.</p>
+        <p><i>Wasit</i> is Indonesian for referee. To test this service it pays for one request with a real cent and looks for the transfer on-chain. That payment is a Stellar transaction like any other, so Lunice writes a receipt for it.</p>
       </div>
       <dl class="rows wide" data-reveal>
         <div class="row"><dt>X402-01 … 05</dt><dd>the bill, read without paying</dd></div>
         <div class="row"><dt>X402-06</dt><dd>one paid request, settled on-chain</dd></div>
         <div class="row"><dt>X402-11</dt><dd>a refused request, proven not charged</dd></div>
-        <div class="row"><dt>Wasit's own payment</dt><dd><a href="https://stellar.expert/explorer/testnet/tx/fc01e4371cdb8e29ca61e99ca78f1aef236f5324d1f852e95c3fa9626f4102bd">PAID · 0.01 USDC · testnet ledger 6,360,039</a></dd></div>
+        <div class="row"><dt>Mainnet, 27 December 2026</dt><dd>11 of 11 checks passed</dd></div>
+        <div class="row"><dt>Wasit's own payment</dt><dd><a href="https://stellar.expert/explorer/public/tx/d0083806aaee79a542cc7b0db01820e324a3ca23b9a660927fc410af796dad46">PAID · 0.01 USDC · mainnet ledger 66,202,918</a></dd></div>
       </dl>
     </section>
   </main>
