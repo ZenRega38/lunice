@@ -1,7 +1,8 @@
 // /receipt.html?tx=<hash>&lang=en|id: one receipt, to read or save as a PDF.
-// Everything shown is read from the ledger here, by the same code as the paid route. Nothing comes from the link
-// except the hash, so a link cannot make up a receipt.
-import { HASH, receiptFor } from "/receipt.mjs";
+// &brand=<name>&site=<host> put a service's own name at the top.
+// The payment is read from the ledger here, by the same code as the paid route, so a link cannot make one up.
+// It can carry any name, though: the page says that Lunice did not check it.
+import { BRAND, HASH, SITE, receiptFor } from "/receipt.mjs";
 
 const CIRCLE = {
   "stellar:pubnet": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
@@ -18,6 +19,7 @@ const WORDS = {
     issuer: "Issued by", circle: "Circle (official USDC)", unofficial: "This is not Circle's USDC.",
     several: (n) => `${n} transfers`, none: "No transfer", proof: "Proof on the ledger",
     note: "Read from the Stellar ledger when this page was opened. Open the code above to check it on StellarExpert.",
+    powered: "Powered by", unchecked: (name) => `The name "${name}" was set by whoever made this link. Lunice checks the payment, not the name.`,
     badLink: "This link has no valid transaction hash.", down: "The ledger could not be read. Reload to try again.",
   },
   id: {
@@ -30,6 +32,7 @@ const WORDS = {
     issuer: "Penerbit", circle: "Circle (USDC resmi)", unofficial: "Ini bukan USDC dari Circle.",
     several: (n) => `${n} transfer`, none: "Tanpa transfer", proof: "Bukti di blockchain",
     note: "Dibaca dari ledger Stellar saat halaman ini dibuka. Buka kode di atas untuk memeriksanya di StellarExpert.",
+    powered: "Powered by", unchecked: (name) => `Nama "${name}" diisi oleh pembuat link ini. Lunice memeriksa pembayarannya, bukan namanya.`,
     badLink: "Link ini tidak berisi hash transaksi yang benar.", down: "Ledger tidak bisa dibaca. Muat ulang untuk mencoba lagi.",
   },
 };
@@ -37,6 +40,8 @@ const WORDS = {
 const params = new URLSearchParams(location.search);
 const tx = params.get("tx") ?? "";
 let lang = params.get("lang") === "id" ? "id" : "en";
+const brand = BRAND.test(params.get("brand") ?? "") ? params.get("brand") : "";
+const site = brand && SITE.test(params.get("site") ?? "") ? params.get("site") : "";
 let network;
 let receipt;
 let problem;
@@ -71,6 +76,11 @@ function transferSection(t, w, label) {
   return section;
 }
 
+const footer = (w) =>
+  el("section", { className: "powered" },
+    el("p", {}, `${w.powered} `, el("a", { href: "/" }, "Lunice")),
+    el("p", { className: "note" }, w.unchecked(brand)));
+
 function render() {
   const w = WORDS[lang];
   document.documentElement.lang = lang;
@@ -78,14 +88,16 @@ function render() {
   saveButton.textContent = w.save;
   saveButton.disabled = !receipt?.explorer;
   paper.setAttribute("aria-busy", String(!receipt && !problem));
-  const header = el("header", {}, el("h1", {}, "Lunice"), el("p", { className: "sub" }, w.sub));
+  const header = el("header", {}, el("h1", {}, brand || "Lunice"));
+  if (site) header.append(el("p", { className: "site" }, site));
+  header.append(el("p", { className: "sub" }, w.sub));
   if (!receipt) {
     paper.replaceChildren(header, el("section", {}, el("p", {}, problem ? w[problem] : w.loading)));
     return;
   }
 
   // The print dialog proposes the title as the file name.
-  document.title = `Lunice ${w[receipt.status]} ${receipt.hash.slice(0, 8)}`;
+  document.title = `${brand || "Lunice"} ${w[receipt.status]} ${receipt.hash.slice(0, 8)}`;
   const { transfers } = receipt;
   const total = el("section", { className: "total" });
   if (receipt.status === "PAID") {
@@ -116,6 +128,7 @@ function render() {
     el("section", {}, el("dl", {}, ...facts)),
     ...transfers.map((t, i) => transferSection(t, w, transfers.length > 1 ? `${w.transfer} ${i + 1}` : w.transfer)),
     el("section", {}, ...proof),
+    ...(brand ? [footer(w)] : []),
   );
 }
 

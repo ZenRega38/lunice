@@ -142,6 +142,20 @@ test("/openapi.json and /llms.txt are free and describe the paid route", async (
   });
 });
 
+test("a service can put its name on the receipt page, and a bad name is never settled", async () => {
+  await withSeller("stellar:testnet", async ({ url, facilitator }) => {
+    const required = await challenge(url);
+    const send = (extra) => pay(url, required, JSON.stringify({ tx: TX, ...extra }));
+    const good = new URL((await (await send({ brand: "Toko Kopi & Teh", site: "kopi.example.com" })).json()).receiptUrl);
+    assert.equal(good.searchParams.get("brand"), "Toko Kopi & Teh");
+    assert.equal(good.searchParams.get("site"), "kopi.example.com");
+    const settled = facilitator.calls.settle;
+    const bad = [{ brand: "" }, { brand: "  " }, { brand: 1 }, { brand: "a".repeat(41) }, { brand: "abc\u202Edef" }, { site: "kopi.example.com" }, { brand: "Kopi", site: "https://kopi.example.com/x" }];
+    for (const extra of bad) assert.equal((await send(extra)).status, 400, JSON.stringify(extra));
+    assert.equal(facilitator.calls.settle, settled);
+  });
+});
+
 test("the receipt page's module is served free, and links are https behind a TLS proxy", async () => {
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
     const { origin } = new URL(url);

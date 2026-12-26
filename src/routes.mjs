@@ -2,7 +2,7 @@ import fs from "node:fs";
 import express from "express";
 import { paymentMiddlewareFromConfig } from "@x402/express";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
-import { HASH, HorizonUnavailable, receiptFor } from "./receipt.mjs";
+import { BRAND, HASH, HorizonUnavailable, SITE, receiptFor } from "./receipt.mjs";
 
 export const PRICE = "$0.01";
 export const LIFETIME_SECONDS = 60;
@@ -34,6 +34,8 @@ export function openapi(network, origin = "") {
                   properties: {
                     tx: { type: "string", pattern: "^[0-9a-fA-F]{64}$", description: "Stellar transaction hash" },
                     lang: { type: "string", enum: ["en", "id"], default: "en" },
+                    brand: { type: "string", maxLength: 40, description: "Your service's name, as the heading of the receiptUrl page" },
+                    site: { type: "string", description: "Your site under that name, as a host name: shop.example.com. Needs brand." },
                   },
                 },
               },
@@ -61,6 +63,7 @@ export function llmsTxt(network, origin = "") {
 - Unpaid requests get 402 with the terms in the PAYMENT-REQUIRED header (x402 v2, scheme exact).
 - Pay with any x402 client, e.g. @x402/fetch + @x402/stellar (createEd25519Signer).
 - The receipt has a receiptUrl: a page a person can read, share or save as a PDF.
+  Add "brand" (your service's name) and "site" (your host name) to the body to put them at the top of that page.
 - 400 for a malformed hash and 503 when Horizon is down: neither is charged.
 - OpenAPI: ${origin}/openapi.json
 `;
@@ -105,9 +108,17 @@ export function createRoutes({ facilitatorClient, network, payTo, receipt = rece
       return res.status(400).json({ error: "tx must be a Stellar transaction hash (64 hex characters)" });
     }
     if (lang !== "en" && lang !== "id") return res.status(400).json({ error: 'lang must be "en" or "id"' });
+    const { brand, site } = req.body;
+    if (brand !== undefined && (typeof brand !== "string" || !BRAND.test(brand))) {
+      return res.status(400).json({ error: "brand must be a name of 1 to 40 characters" });
+    }
+    if (site !== undefined && (brand === undefined || typeof site !== "string" || !SITE.test(site))) {
+      return res.status(400).json({ error: 'site must be a host name such as "shop.example.com", sent with brand' });
+    }
     try {
       const found = await receipt(tx, network, { lang });
-      const receiptUrl = `${originOf(req)}/receipt.html?tx=${tx.toLowerCase()}&lang=${lang}`;
+      const query = new URLSearchParams({ tx: tx.toLowerCase(), lang, ...(brand && { brand }), ...(site && { site }) });
+      const receiptUrl = `${originOf(req)}/receipt.html?${query}`;
       return res.json({ ...found, receiptUrl: found.status === "NOT_FOUND" ? null : receiptUrl });
     } catch (error) {
       if (error instanceof HorizonUnavailable) return res.status(503).json({ error: "Horizon is unreachable; you were not charged" });

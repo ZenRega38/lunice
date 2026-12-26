@@ -12,6 +12,8 @@
 | --- | --- | --- |
 | `tx` | yes | Stellar transaction hash, 64 hex characters |
 | `lang` | no | `en` (default) or `id`, for the `summary` sentence |
+| `brand` | no | Your service's name, up to 40 characters: the heading of the `receiptUrl` page |
+| `site` | no | Your site under that name, as a host name such as `shop.example.com`. Needs `brand` |
 
 ## Response `200`
 
@@ -43,6 +45,8 @@ This is a real receipt, for the payment Wasit made to Lunice during its own test
 
 `receiptUrl` opens the same receipt as a page for people, in English or Indonesian, with a button that saves it as a PDF. The page reads the ledger itself, so a link cannot show a made-up payment. It is `null` when the status is `NOT_FOUND`.
 
+With `brand` and `site`, the page carries your name at the top and "Powered by Lunice" at the bottom. It also says that Lunice checked the payment and not the name, because anyone can send any name.
+
 | `status` | Meaning |
 | --- | --- |
 | `PAID` | On the ledger and successful |
@@ -54,6 +58,6 @@ This is a real receipt, for the payment Wasit made to Lunice during its own test
 | Code | When | Charged |
 | --- | --- | --- |
 | `402` | No payment, or an invalid one | no |
-| `400` | `tx` is not a 64-hex hash, `lang` unknown, body not JSON | no |
+| `400` | `tx` is not a 64-hex hash, `lang` unknown, `brand` or `site` malformed, body not JSON | no |
 | `413` | Body over 16 KB | no |
 | `503` | Horizon unreachable | no |
