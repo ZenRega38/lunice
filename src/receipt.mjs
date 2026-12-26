@@ -5,6 +5,11 @@ export const HORIZON = {
 const EXPLORER = { "stellar:pubnet": "public", "stellar:testnet": "testnet" };
 export const HASH = /^[0-9a-f]{64}$/i;
 
+// The letterhead a service can put on a receipt page: its name, and its site as a bare host name.
+// No control or direction-changing characters, which could make a name read as something else.
+export const BRAND = /^(?=.*\S)[^\p{C}\p{Zl}\p{Zp}]{1,40}$/u;
+export const SITE = /^(?=.{4,80}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/;
+
 export class HorizonUnavailable extends Error {}
 
 const cache = new Map();

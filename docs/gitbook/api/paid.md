@@ -12,6 +12,8 @@
 | --- | --- | --- |
 | `tx` | yes | Stellar transaction hash, 64 hex characters |
 | `lang` | no | `en` (default) or `id`, for the `summary` sentence |
+| `brand` | no | Your service's name, up to 40 characters: the heading of the `verifyUrl` page |
+| `site` | no | Your site under that name, as a host name such as `shop.example.com`. Needs `brand` |
 
 ## Response `200`
 
@@ -36,9 +38,14 @@ This is a real receipt, for the payment Wasit made to Lunice during its own test
     }
   ],
   "explorer": "https://stellar.expert/explorer/testnet/tx/fc01e4371cdb8e29ca61e99ca78f1aef236f5324d1f852e95c3fa9626f4102bd",
-  "summary": "Paid. Ledger 6360039 recorded 0.0100000 USDC at 2026-12-21T03:30:51Z."
+  "summary": "Paid. Ledger 6360039 recorded 0.0100000 USDC at 2026-12-21T03:30:51Z.",
+  "verifyUrl": "https://lunice.vercel.app/verify/fc01e437…02bd?lang=en"
 }
 ```
+
+`verifyUrl` opens the same receipt as a page for people, in English or Indonesian, with a button that saves it as a PDF. The page reads the ledger itself, so a link cannot show a made-up payment. It is `null` when the status is `NOT_FOUND`.
+
+With `brand` and `site`, the page carries your name at the top and "Powered by Lunice" at the bottom. It also says that Lunice checked the payment and not the name, because anyone can send any name.
 
 | `status` | Meaning |
 | --- | --- |
@@ -51,6 +58,6 @@ This is a real receipt, for the payment Wasit made to Lunice during its own test
 | Code | When | Charged |
 | --- | --- | --- |
 | `402` | No payment, or an invalid one | no |
-| `400` | `tx` is not a 64-hex hash, `lang` unknown, body not JSON | no |
+| `400` | `tx` is not a 64-hex hash, `lang` unknown, `brand` or `site` malformed, body not JSON | no |
 | `413` | Body over 16 KB | no |
 | `503` | Horizon unreachable | no |

@@ -89,7 +89,8 @@ test("a valid request with a payment is answered 200 and settled once", async ()
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
     const response = await pay(url, await challenge(url), JSON.stringify({ tx: TX, lang: "id" }));
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { status: "PAID", network: "stellar:testnet", hash: TX, lang: "id" });
+    const verifyUrl = `${new URL(url).origin}/verify/${TX}?lang=id`;
+    assert.deepEqual(await response.json(), { status: "PAID", network: "stellar:testnet", hash: TX, lang: "id", verifyUrl });
     assert.deepEqual(facilitator.calls, { verify: 1, settle: 1 });
   });
 });
@@ -138,5 +139,35 @@ test("/openapi.json and /llms.txt are free and describe the paid route", async (
     assert.equal(doc.paths[ROUTE].post["x-payment-info"].offers[0].network, "stellar:pubnet");
     const txt = await (await fetch(url.replace(ROUTE, "/llms.txt"))).text();
     assert.match(txt, /POST \S+\/paid/);
+  });
+});
+
+test("a service can put its name on the receipt page, and a bad name is never settled", async () => {
+  await withSeller("stellar:testnet", async ({ url, facilitator }) => {
+    const required = await challenge(url);
+    const send = (extra) => pay(url, required, JSON.stringify({ tx: TX, ...extra }));
+    const good = new URL((await (await send({ brand: "Toko Kopi & Teh", site: "kopi.example.com" })).json()).verifyUrl);
+    assert.equal(good.searchParams.get("brand"), "Toko Kopi & Teh");
+    assert.equal(good.searchParams.get("site"), "kopi.example.com");
+    const settled = facilitator.calls.settle;
+    const bad = [{ brand: "" }, { brand: "  " }, { brand: 1 }, { brand: "a".repeat(41) }, { brand: "abc\u202Edef" }, { site: "kopi.example.com" }, { brand: "Kopi", site: "https://kopi.example.com/x" }];
+    for (const extra of bad) assert.equal((await send(extra)).status, 400, JSON.stringify(extra));
+    assert.equal(facilitator.calls.settle, settled);
+  });
+});
+
+test("the verify page and its module are served free, and links are https behind a TLS proxy", async () => {
+  await withSeller("stellar:testnet", async ({ url, facilitator }) => {
+    const { origin } = new URL(url);
+    const page = await fetch(`${origin}/verify/${TX}`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-type"), /^text\/html/);
+    const module = await fetch(`${origin}/receipt.mjs`);
+    assert.equal(module.status, 200);
+    assert.match(module.headers.get("content-type"), /^text\/javascript/);
+    assert.match(await module.text(), /export async function receiptFor/);
+    const text = await (await fetch(`${origin}/llms.txt`, { headers: { "x-forwarded-proto": "https" } })).text();
+    assert.match(text, /POST https:\/\//);
+    assert.deepEqual(facilitator.calls, { verify: 0, settle: 0 });
   });
 });
