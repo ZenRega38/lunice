@@ -10,6 +10,7 @@ In plain words, it is like asking a bank whether a transfer cleared, except the 
 
 - **Agents that get paid.** Before an agent ships a file, unlocks a service or releases an escrow, it can check that the money arrived.
 - **Bookkeeping bots.** One call turns a hash into a structured, readable receipt, in English or Indonesian.
+- **Services with human customers.** Each receipt has a [page people can check](api/verify-page.md) and save as a PDF, with your service's name on it.
 - **x402 sellers.** x402 settles through Stellar Asset Contract transfers, which a plain payment feed misses. Lunice reads them.
 
 ## At a glance
@@ -18,6 +19,7 @@ In plain words, it is like asking a bank whether a transfer cleared, except the 
 | --- | --- |
 | Endpoint | `POST https://lunice.vercel.app/paid` |
 | Price | $0.01 USDC per receipt |
+| For people | `https://lunice.vercel.app/verify/<hash>`, free |
 | Protocol | x402 v2, scheme `exact` |
 | Network | `stellar:pubnet` (mainnet) |
 | Not charged | malformed hash (`400`), Horizon unreachable (`503`) |

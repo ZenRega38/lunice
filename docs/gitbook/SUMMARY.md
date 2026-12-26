@@ -12,6 +12,7 @@
 ## API
 
 * [POST /paid](api/paid.md)
+* [The verify page](api/verify-page.md)
 * [Free endpoints](api/free-endpoints.md)
 
 ## Project

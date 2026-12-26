@@ -3,7 +3,7 @@
 | Endpoint | Returns |
 | --- | --- |
 | `GET /` | The landing page |
-| `GET /verify/<hash>` | A page that says if the payment is valid, with the receipt under it to save as a PDF |
+| `GET /verify/<hash>` | [The verify page](verify-page.md): is this payment valid, with a receipt to save as a PDF |
 | `GET /health` | `{"ok": true, "network": "stellar:pubnet"}` |
 | `GET /openapi.json` | OpenAPI 3.1, with an advisory `x-payment-info` offer |
 | `GET /llms.txt` | A short plain-text description for language models |

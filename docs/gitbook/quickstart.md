@@ -26,6 +26,8 @@ const res = await pay("https://lunice.vercel.app/paid", {
 console.log(await res.json());
 ```
 
+The answer has a `verifyUrl`: a page you can give to a person, with a receipt they can save as a PDF. See [The verify page](api/verify-page.md).
+
 Keep the secret key in the environment, never in code or a repository.
 
 ## See the bill without paying
