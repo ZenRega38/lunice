@@ -82,7 +82,8 @@ dl > .long { display: block; }
 a { color: inherit; }
 .seal { display: flex; align-items: center; gap: 16px; }
 .seal h2, .seal .note { margin: 0 0 4px; }
-.qr { flex: none; width: 116px; border: 1.5px solid var(--ink); border-radius: 10px; shape-rendering: crispEdges; }
+.qr { flex: none; width: 116px; border: 1.5px solid var(--ink); border-radius: 10px; }
+.qr svg { display: block; shape-rendering: crispEdges; }
 .note { margin-top: 10px; font-size: 12px; }
 
 @page { size: 110mm 230mm; margin: 8mm; }

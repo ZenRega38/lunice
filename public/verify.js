@@ -21,7 +21,7 @@ const WORDS = {
     testnet: "Test network. This is not real money.",
     time: "Time", ledger: "Ledger", memo: "Memo", network: "Network", transfer: "Transfer", amount: "Amount", from: "From", to: "To",
     issuer: "Issued by", circle: "Circle (official USDC)", unofficial: "This is not Circle's USDC.",
-    several: (n) => `${n} transfers`, none: "No transfer", id: "Lunice verification ID", scan: "Scan to verify",
+    several: (n) => `${n} transfers`, none: "No transfer", id: "Lunice verification ID", scan: "Scan or click to verify",
     note: "Opens this receipt on Lunice, read again from the Stellar ledger.", explorer: "See it on StellarExpert",
     powered: "Powered by", unchecked: (name) => `The name "${name}" was set by whoever made this link. Lunice checks the payment, not the name.`,
     badLink: "The ID in this link is not a Stellar transaction ID.", down: "The ledger could not be read, so this says nothing about the payment. Reload to try again.",
@@ -36,7 +36,7 @@ const WORDS = {
     testnet: "Jaringan uji coba. Ini bukan uang sungguhan.",
     time: "Waktu", ledger: "Ledger", memo: "Memo", network: "Jaringan", transfer: "Transfer", amount: "Jumlah", from: "Dari", to: "Ke",
     issuer: "Penerbit", circle: "Circle (USDC resmi)", unofficial: "Ini bukan USDC dari Circle.",
-    several: (n) => `${n} transfer`, none: "Tanpa transfer", id: "ID verifikasi Lunice", scan: "Scan untuk verifikasi",
+    several: (n) => `${n} transfer`, none: "Tanpa transfer", id: "ID verifikasi Lunice", scan: "Scan atau klik untuk verifikasi",
     note: "Membuka struk ini di Lunice, dibaca ulang dari ledger Stellar.", explorer: "Lihat di StellarExpert",
     powered: "Powered by", unchecked: (name) => `Nama "${name}" diisi oleh pembuat link ini. Lunice memeriksa pembayarannya, bukan namanya.`,
     badLink: "ID di link ini bukan ID transaksi Stellar.", down: "Ledger sedang tidak bisa dibaca, jadi pembayaran ini belum bisa dipastikan. Muat ulang untuk mencoba lagi.",
@@ -80,7 +80,6 @@ function qr(text) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", `-4 -4 ${n + 8} ${n + 8}`);
-  svg.setAttribute("class", "qr");
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "QR");
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -175,7 +174,7 @@ function render() {
     el("section", {}, el("dl", {}, ...facts)),
     ...transfers.map((t, i) => transferSection(t, w, transfers.length > 1 ? `${w.transfer} ${i + 1}` : w.transfer)),
     el("section", { className: "seal" },
-      qr(verifyUrl),
+      el("a", { className: "qr", href: verifyUrl, title: w.scan }, qr(verifyUrl)),
       el("div", {},
         el("h2", {}, w.scan),
         el("p", { className: "note" }, w.note),
