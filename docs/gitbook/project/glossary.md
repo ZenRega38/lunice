@@ -1,3 +1,9 @@
+---
+description: >-
+  Every term in one line.
+icon: spell-check
+---
+
 # Glossary
 
 | Term | Meaning |

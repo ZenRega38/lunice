@@ -1,3 +1,9 @@
+---
+description: >-
+  What Lunice does not do.
+icon: triangle-exclamation
+---
+
 # Limitations
 
 - **Horizon is the only source.** If Horizon is down, Lunice answers `503` and does not charge. There is no second provider yet.

@@ -1,6 +1,18 @@
+---
+description: >-
+  Wasit's checks on mainnet and testnet, with transactions you can open yourself.
+icon: shield-check
+---
+
 # Proof it works
 
 Lunice is checked with [Wasit](https://github.com/wasit-labs/wasit), the x402 conformance tool, from the terminal and in [GitHub Actions](https://github.com/ZenRega38/lunice/actions).
+
+| | |
+| --- | --- |
+| **11 of 11** | Paid checks passed on Stellar mainnet |
+| **11 of 11** | Paid checks passed on Stellar testnet |
+| **$0.01** | Settled on mainnet, for one paid request |
 
 ## Stellar mainnet, paid checks: 11 of 11
 

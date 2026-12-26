@@ -1,6 +1,10 @@
-# For developers
+---
+description: >-
+  Check payments from your own service, from the hash to the customer's receipt.
+icon: code
+---
 
-How to check a payment from your own service, then give your customer a receipt.
+# For developers
 
 ## Before you start
 
@@ -12,11 +16,17 @@ How to check a payment from your own service, then give your customer a receipt.
 npm install @x402/fetch @x402/stellar
 ```
 
-## 1. Get the transaction hash
+## From hash to receipt
+
+{% stepper %}
+{% step %}
+### Get the transaction hash
 
 The hash is the 64-character ID of the payment you want to check. Your customer can send it to you, or your wallet or payment code returns it after paying.
+{% endstep %}
 
-## 2. Ask Lunice
+{% step %}
+### Ask Lunice
 
 ```js
 import { wrapFetchWithPaymentFromConfig } from "@x402/fetch";
@@ -40,8 +50,10 @@ export async function getReceipt(hash) {
 ```
 
 `brand` and `site` are optional. They put your name at the top of the customer's receipt.
+{% endstep %}
 
-## 3. Check that it is your payment
+{% step %}
+### Check that it is your payment
 
 `PAID` means the transaction succeeded. It does not mean the money came to you, or that the amount is right. Check the receiver, the asset and the amount yourself:
 
@@ -60,8 +72,10 @@ Two more things to do on your side:
 
 - **Accept each hash once.** Save the hashes you have accepted, or a customer can use one payment for two orders.
 - **Compare the whole asset**, not only the code. Anyone can issue a token called USDC.
+{% endstep %}
 
-## 4. Give your customer the receipt
+{% step %}
+### Give your customer the receipt
 
 ```js
 const receipt = await getReceipt(hash);
@@ -72,6 +86,8 @@ if (isPaidToMe(receipt, 5)) {
 ```
 
 `verifyUrl` opens [the verify page](../api/verify-page.md), where your customer can save the receipt as a PDF.
+{% endstep %}
+{% endstepper %}
 
 ## When something goes wrong
 

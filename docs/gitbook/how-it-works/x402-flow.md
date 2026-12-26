@@ -1,6 +1,10 @@
-# The x402 flow
+---
+description: >-
+  One request, paid on the second try.
+icon: arrows-rotate
+---
 
-One request, paid on the second try.
+# The x402 flow
 
 | Step | Who | What happens |
 | --- | --- | --- |
@@ -8,6 +12,22 @@ One request, paid on the second try.
 | 2. The bill | Lunice → agent | `402 Payment Required`, terms in the `PAYMENT-REQUIRED` header. |
 | 3. Pay | agent → Lunice → facilitator | The agent signs a Soroban authorization for $0.01 USDC and resends the request with a `PAYMENT-SIGNATURE` header. The facilitator verifies it. |
 | 4. Receipt | Lunice → agent | Lunice looks the hash up and answers `200` with the receipt. The facilitator settles on Stellar and pays the network fee. |
+
+```mermaid
+sequenceDiagram
+    participant A as Your agent
+    participant L as Lunice
+    participant F as Facilitator
+    participant S as Stellar
+    A->>L: POST /paid with a hash
+    L-->>A: 402 and the terms
+    A->>L: Same request, signed for $0.01
+    L->>F: Verify the payment
+    L->>S: Look the hash up
+    L->>F: Settle the payment
+    F->>S: USDC transfer
+    L-->>A: 200 and the receipt
+```
 
 ## When you are not charged
 

@@ -1,3 +1,9 @@
+---
+description: >-
+  Ask for a receipt. $0.01 USDC over x402.
+icon: receipt
+---
+
 # POST /paid
 
 `POST https://lunice.vercel.app/paid` · $0.01 USDC · x402 v2

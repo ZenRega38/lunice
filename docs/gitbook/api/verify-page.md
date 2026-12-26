@@ -1,10 +1,18 @@
+---
+description: >-
+  The page that tells a person if a payment is valid, with a PDF receipt.
+icon: circle-check
+---
+
 # The verify page
 
 `https://lunice.vercel.app/verify/<hash>` · free
 
 The API answers software. This page answers people: is this payment valid? Every `POST /paid` answer for a transaction on the ledger links to it in `verifyUrl`.
 
-[Open the page for a real mainnet payment](https://lunice.vercel.app/verify/d0083806aaee79a542cc7b0db01820e324a3ca23b9a660927fc410af796dad46).
+<a href="https://lunice.vercel.app/verify/d0083806aaee79a542cc7b0db01820e324a3ca23b9a660927fc410af796dad46" class="button primary">Open a real mainnet payment</a>
+
+<figure><img src="../.gitbook/assets/verify-valid.png" alt="The verify page with a green check and the words Transaction valid"><figcaption><p>The page for a payment of 0.01 USDC on mainnet.</p></figcaption></figure>
 
 ## What it says
 
@@ -22,6 +30,8 @@ The page is in English and Indonesian. Add `?lang=en` or `?lang=id` to choose; w
 
 The button under the receipt opens the print dialog, where you can preview it or save it as a PDF. The PDF carries a small QR code. Scan it or click it to open the verify page again, so whoever holds the PDF can check it against the ledger.
 
+<figure><img src="../.gitbook/assets/receipt-pdf.png" alt="A PDF receipt with a QR code" width="315"><figcaption><p>A receipt as a PDF.</p></figcaption></figure>
+
 ## Your name on the receipt
 
 Send `brand` and `site` with your request:
@@ -31,6 +41,8 @@ Send `brand` and `site` with your request:
 ```
 
 Your name goes at the top and "Powered by Lunice" at the bottom. The receipt also says that Lunice checked the payment and not the name, because anyone can send any name. The QR code opens the page without your name on it.
+
+<figure><img src="../.gitbook/assets/receipt-pdf-brand.png" alt="A PDF receipt headed Example Coffee, with Powered by Lunice at the bottom" width="315"><figcaption><p>The same payment with a made-up service name.</p></figcaption></figure>
 
 ## Nothing is stored
 

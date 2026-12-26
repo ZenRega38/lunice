@@ -1,16 +1,42 @@
-# For everyone
+---
+description: >-
+  Check a Stellar payment with a link. Free, without an account.
+icon: user
+---
 
-How to check a Stellar payment with a link, without an account and without paying anything.
+# For everyone
 
 ## If someone sent you a receipt
 
-1. **Open the link**, or scan or click the QR code on the PDF.
-2. **Look at the address in your browser.** It must start with `https://lunice.vercel.app/verify/`. A fake receipt can carry a QR code that leads somewhere else.
-3. **Look at the sign.**
-   - Green check: the payment is on the ledger and succeeded.
-   - Red cross: it failed, or there is no such payment.
-   - Yellow dash: it could not be checked just now. Reload the page.
-4. **Scroll down and compare the details.** Is the amount right? Is the receiver your address? Is the time right?
+{% stepper %}
+{% step %}
+### Open the receipt
+
+Open the link, or scan or click the QR code on the PDF.
+{% endstep %}
+
+{% step %}
+### Look at the address in your browser
+
+It must start with `https://lunice.vercel.app/verify/`. A fake receipt can carry a QR code that leads somewhere else.
+{% endstep %}
+
+{% step %}
+### Look at the sign
+
+- Green check: the payment is on the ledger and succeeded.
+- Red cross: it failed, or there is no such payment.
+- Yellow dash: it could not be checked just now. Reload the page.
+
+<figure><img src="../.gitbook/assets/verify-valid.png" alt="The verify page with a green check and the words Transaction valid"><figcaption><p>A valid payment. The details are further down the page.</p></figcaption></figure>
+{% endstep %}
+
+{% step %}
+### Scroll down and compare the details
+
+Is the amount right? Is the receiver your address? Is the time right?
+{% endstep %}
+{% endstepper %}
 
 {% hint style="warning" %}
 A green check means that the payment happened. It does not mean that it was sent to you. Always compare the amount and the receiver.
@@ -18,15 +44,29 @@ A green check means that the payment happened. It does not mean that it was sent
 
 ## If you made a payment and want a receipt
 
-1. **Copy the transaction ID** from your wallet's history. It is 64 letters and numbers long, and is also called the transaction hash. If your wallet links to StellarExpert, you can copy it from there.
-2. **Put it after this address** and open it in your browser:
+{% stepper %}
+{% step %}
+### Copy the transaction ID
 
-   ```
-   https://lunice.vercel.app/verify/
-   ```
+Find it in your wallet's history. It is 64 letters and numbers long, and is also called the transaction hash. If your wallet links to StellarExpert, you can copy it from there.
+{% endstep %}
 
-3. **Scroll down** and choose **Preview or save as PDF**.
-4. In the print window, choose **Save as PDF** as the destination, then save.
+{% step %}
+### Put it after this address and open it
+
+```
+https://lunice.vercel.app/verify/
+```
+{% endstep %}
+
+{% step %}
+### Save it as a PDF
+
+Scroll down and choose **Preview or save as PDF**. In the print window, choose **Save as PDF** as the destination, then save.
+{% endstep %}
+{% endstepper %}
+
+<figure><img src="../.gitbook/assets/receipt-pdf.png" alt="A PDF receipt for 0.01 USDC with its details and a QR code" width="315"><figcaption><p>The PDF. Its QR code leads back to the verify page.</p></figcaption></figure>
 
 You can send the PDF or the link. Both lead back to the same check.
 
