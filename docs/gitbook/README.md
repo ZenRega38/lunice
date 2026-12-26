@@ -13,6 +13,11 @@ In plain words, it is like asking a bank whether a transfer cleared, except the 
 - **Services with human customers.** Each receipt has a [page people can check](api/verify-page.md) and save as a PDF, with your service's name on it.
 - **x402 sellers.** x402 settles through Stellar Asset Contract transfers, which a plain payment feed misses. Lunice reads them.
 
+## Start here
+
+- [For everyone](how-to-use/everyone.md): check a payment with a link, free.
+- [For developers](how-to-use/developers.md): check payments from your own service.
+
 ## At a glance
 
 | | |

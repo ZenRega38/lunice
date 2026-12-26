@@ -39,6 +39,9 @@ const res = await pay("https://lunice.vercel.app/paid", {
 console.log(await res.json());
 ```
 
+Guides: [for everyone](https://lunice.gitbook.io/docs/how-to-use/everyone),
+[for developers](https://lunice.gitbook.io/docs/how-to-use/developers).
+
 A malformed hash (`400`) or an unreachable Horizon (`503`) is never charged.
 
 ## Proof

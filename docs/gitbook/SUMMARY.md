@@ -3,6 +3,11 @@
 * [Lunice](README.md)
 * [Quickstart for agents](quickstart.md)
 
+## How to use
+
+* [For everyone](how-to-use/everyone.md)
+* [For developers](how-to-use/developers.md)
+
 ## How it works
 
 * [The x402 flow](how-it-works/x402-flow.md)
