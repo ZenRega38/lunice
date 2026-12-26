@@ -1,0 +1,24 @@
+Environment mainnet-deployed: https://lunice.vercel.app
+Network: stellar:pubnet (mainnet)
+RPC: https://mainnet.sorobanrpc.com (origin only)
+Per-run cap: $1
+Endpoints: 1
+  paid  x402  POST /paid
+Tier: read-only. The payment checks were not run, and nothing was signed.
+
+paid  x402  POST /paid: conformant
+  PASS  X402-01  402 Response Status
+        Server responded with 402 as required.
+  PASS  X402-02  Payment Header Present
+        Payment header found.
+  PASS  X402-03  Header Payload Decodable
+        Header decoded to valid JSON.
+  PASS  X402-04  Required Fields Present
+        All required v2 fields present.
+  PASS  X402-05  Network Identifier Valid
+        Network identifier "stellar:pubnet" is valid.
+  SKIP  X402-06, X402-07, X402-08, X402-09, X402-10, X402-11
+        Skipped: the read-only tier makes no payment and signs nothing; this check needs a payer key and the payment tier
+
+Summary: 1 graded.
+Result: 1 graded (exit 0).
