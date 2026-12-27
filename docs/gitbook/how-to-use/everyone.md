@@ -28,7 +28,7 @@ It must start with `https://lunice.vercel.app/verify/`. A fake receipt can carry
 - Red cross: it failed, or there is no such payment.
 - Yellow dash: it could not be checked just now. Reload the page.
 
-<figure><img src="../.gitbook/assets/verify-scroll.gif" alt="The verify page with a green check, scrolling down to the receipt"><figcaption><p>Green check: a valid payment, with the details further down.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/verify-valid.gif" alt="The verify page with a green check and the words Transaction valid"><figcaption><p>Green check: a valid payment.</p></figcaption></figure>
 
 <figure><img src="../.gitbook/assets/verify-invalid.gif" alt="The verify page with a red cross and the words Transaction invalid"><figcaption><p>Red cross: Stellar has no transaction with this ID.</p></figcaption></figure>
 
@@ -40,6 +40,7 @@ It must start with `https://lunice.vercel.app/verify/`. A fake receipt can carry
 
 Is the amount right? Is the receiver your address? Is the time right?
 
+<figure><img src="../.gitbook/assets/verify-scroll.gif" alt="The verify page scrolling from the green check down to the receipt"><figcaption><p>Scroll down, or choose <strong>See the details</strong>, for the receipt.</p></figcaption></figure>
 {% endstep %}
 {% endstepper %}
 
