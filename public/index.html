@@ -101,8 +101,7 @@
         <ol class="transfers" id="r-transfers"></ol>
         <div class="perf p" aria-hidden="true"></div>
         <svg class="barcode p" id="barcode" aria-hidden="true" preserveAspectRatio="none"></svg>
-        <figcaption class="p">A real mainnet swap.&nbsp;<button class="tip" type="button" popovertarget="tip-example" aria-label="About this example">i</button></figcaption>
-        <div class="tip-box" id="tip-example" popover>Read from Horizon in your browser. The paid API returns these fields as JSON.</div>
+        <figcaption class="p">A real mainnet swap, read from Horizon in your browser. The paid API returns these fields as JSON.</figcaption>
       </figure>
     </section>
 
@@ -159,7 +158,7 @@
         <article class="step" data-step="0">
           <p class="num">01 · ask</p>
           <h3>Your agent asks</h3>
-          <p><code>POST /paid {"tx":"4ef50a…"}</code>. Nothing is charged yet.</p>
+          <p><code>POST /paid {"tx":"4ef50a…"}</code> with no payment attached. Nothing is charged yet.</p>
         </article>
         <article class="step" data-step="1" id="bill">
           <p class="num">02 · the bill</p>
