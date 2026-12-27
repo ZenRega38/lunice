@@ -47,6 +47,25 @@ function onScroll() {
 addEventListener("scroll", onScroll, { passive: true });
 onScroll();
 
+const burger = $("burger");
+const menu = $("menu");
+const page = document.querySelectorAll("main, .foot");
+function setMenu(open) {
+  document.body.classList.toggle("menu-open", open);
+  burger.setAttribute("aria-expanded", String(open));
+  page.forEach((el) => { el.inert = open; });
+  if (open) lenis?.stop();
+  else lenis?.start();
+}
+const menuIsOpen = () => burger.getAttribute("aria-expanded") === "true";
+burger.addEventListener("click", () => setMenu(!menuIsOpen()));
+// Capture: the menu must close, and Lenis start again, before the link's own click handler scrolls.
+menu.addEventListener("click", () => setMenu(false), { capture: true });
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && menuIsOpen()) { setMenu(false); burger.focus(); }
+});
+matchMedia("(max-width: 860px)").addEventListener("change", (e) => { if (!e.matches) setMenu(false); });
+
 const revealer = new IntersectionObserver(
   (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); revealer.unobserve(e.target); } }),
   { rootMargin: "0px 0px -12% 0px" },
