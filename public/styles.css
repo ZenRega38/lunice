@@ -241,7 +241,7 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 @media (max-width: 860px) {
   .hero, .block, .flow { grid-template-columns: minmax(0, 1fr); }
   .hero { min-height: 0; }
-  .stamp { right: -4px; top: 74px; width: 60%; }
+  .stamp { right: 0; top: 168px; width: min(42%, 220px); }
   .nav { display: none; }
   .burger, .menu { display: flex; }
   .hide-sm { display: none; }

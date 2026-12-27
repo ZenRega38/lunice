@@ -36,11 +36,12 @@ window.addEventListener("load", () => {
 const top = $("top");
 const heroCopy = document.querySelector(".hero-copy");
 const field = $("field");
+const oneColumn = matchMedia("(max-width: 860px)"); // the receipt is under the hero text there, so the text must not drift
 function onScroll() {
   const y = window.scrollY;
   top.classList.toggle("scrolled", y > 24);
   if (!calm && y < innerHeight * 1.2) {
-    heroCopy.style.transform = `translateY(${y * 0.12}px)`;
+    heroCopy.style.transform = oneColumn.matches ? "" : `translateY(${y * 0.12}px)`;
     field.style.opacity = String(Math.max(0, 1 - y / (innerHeight * 0.9)));
   }
 }
