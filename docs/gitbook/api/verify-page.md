@@ -20,7 +20,7 @@ The API answers software. This page answers people: is this payment valid? Every
 | Red cross | It failed, this network has no such transaction, or the ID is malformed |
 | Yellow dash | The ledger could not be read, so the page claims nothing. Reload to try again |
 
-<figure><img src="../.gitbook/assets/verify-scroll.gif" alt="The verify page with a green check, scrolling down to the receipt"><figcaption><p>Green check: a payment of 0.01 USDC on mainnet, with the receipt further down.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/verify-valid.gif" alt="The verify page with a green check and the words Transaction valid"><figcaption><p>Green check: a payment of 0.01 USDC on mainnet.</p></figcaption></figure>
 
 <figure><img src="../.gitbook/assets/verify-invalid.gif" alt="The verify page with a red cross and the words Transaction invalid"><figcaption><p>Red cross: Stellar has no transaction with this ID.</p></figcaption></figure>
 
@@ -29,6 +29,8 @@ The API answers software. This page answers people: is this payment valid? Every
 ## The details
 
 Scroll down for the receipt: amount, time, sender, receiver, ledger and the verification ID, which is the transaction hash. USDC that was not issued by Circle is marked, and so is a payment on the test network.
+
+<figure><img src="../.gitbook/assets/verify-scroll.gif" alt="The verify page scrolling from the green check down to the receipt"><figcaption><p>Scroll down, or choose <strong>See the details</strong>, for the receipt.</p></figcaption></figure>
 
 The page is in English and Indonesian. Add `?lang=en` or `?lang=id` to choose; without it, the browser's language decides.
 
