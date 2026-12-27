@@ -109,7 +109,8 @@
       <div class="live-head" data-reveal>
         <p class="num">Live</p>
         <h2 id="live-h">Stellar, right now</h2>
-        <p>Every bar is a ledger closed on mainnet, sized by the operations inside it. New ones arrive about every five seconds, streamed from Horizon.</p>
+        <p>Every bar is a ledger closed on mainnet.&nbsp;<button class="tip" type="button" popovertarget="tip-live" aria-label="About this chart">i</button></p>
+        <div class="tip-box" id="tip-live" popover>Each bar is sized by the operations inside it. New ones arrive about every five seconds, streamed from Horizon.</div>
       </div>
       <div class="stats" data-reveal>
         <div><span class="stat" id="s-ops">…</span><span class="stat-l">operations, last ledger</span></div>
@@ -162,7 +163,8 @@
         <article class="step" data-step="1" id="bill">
           <p class="num">02 · the bill</p>
           <h3>Lunice answers 402</h3>
-          <p>The terms travel in a <code>PAYMENT-REQUIRED</code> header, base64 JSON any x402 client can read. Wasit's checks X402-01 to 05 read exactly this. Try it on this server.</p>
+          <p>It names the price. Try it on this server.&nbsp;<button class="tip" type="button" popovertarget="tip-bill" aria-label="How the terms travel">i</button></p>
+          <div class="tip-box" id="tip-bill" popover>The terms travel in a <code>PAYMENT-REQUIRED</code> header, base64 JSON any x402 client can read. Wasit's checks X402-01 to 05 read exactly this.</div>
           <button class="btn small" id="ask-bill" type="button">Ask for the bill</button>
           <dl class="rows bill-rows" id="bill-rows"></dl>
           <p class="bill-status" id="bill-status"></p>
@@ -170,12 +172,14 @@
         <article class="step" data-step="2">
           <p class="num">03 · pay</p>
           <h3>The agent signs one cent</h3>
-          <p>It signs a Soroban authorization for $0.01 USDC and sends the request again. The facilitator settles it on Stellar and pays the network fee, so the agent needs USDC and no XLM.</p>
+          <p>Then it sends the same request again. No XLM needed for fees.&nbsp;<button class="tip" type="button" popovertarget="tip-pay" aria-label="How the payment settles">i</button></p>
+          <div class="tip-box" id="tip-pay" popover>It signs a Soroban authorization for $0.01 USDC. The facilitator settles it on Stellar and pays the network fee, so the agent needs USDC and no XLM.</div>
         </article>
         <article class="step" data-step="3">
           <p class="num">04 · receipt</p>
           <h3>Lunice reads the ledger</h3>
-          <p>It looks the hash up on Horizon and returns <code>200</code> with the receipt. A malformed hash gets <code>400</code>, and a <code>400</code> is never settled, so a refused request costs nothing. A hash the ledger has never seen still costs a cent, because <code>NOT_FOUND</code> is an answer too.</p>
+          <p>You get the receipt. A refused request is free, but <code>NOT_FOUND</code> still costs a cent.&nbsp;<button class="tip" type="button" popovertarget="tip-receipt" aria-label="When you are charged">i</button></p>
+          <div class="tip-box" id="tip-receipt" popover>Lunice looks the hash up on Horizon and returns <code>200</code> with the receipt. A malformed hash gets <code>400</code>, which is never settled. A hash the ledger has never seen is charged, because <code>NOT_FOUND</code> is an answer too.</div>
         </article>
       </div>
     </section>
@@ -184,7 +188,8 @@
       <div class="block-head" data-reveal>
         <p class="num">For agents</p>
         <h2>Wrap fetch once</h2>
-        <p>Any x402 client works. In Node, every 402 is then paid for you. Keep the secret key in the environment, never in code. <a href="https://lunice.gitbook.io/docs/how-to-use/developers">Step-by-step guide</a></p>
+        <p>Any x402 client works.&nbsp;<button class="tip" type="button" popovertarget="tip-agents" aria-label="How it works in Node">i</button> <a href="https://lunice.gitbook.io/docs/how-to-use/developers">Step-by-step guide</a></p>
+        <div class="tip-box" id="tip-agents" popover>In Node, every 402 is then paid for you. Keep the secret key in the environment, never in code.</div>
       </div>
       <div class="code-wrap" data-reveal>
         <button class="copy" type="button" data-copy="agent-code">copy</button>
@@ -210,7 +215,8 @@
       <div class="block-head" data-reveal>
         <p class="num">For people</p>
         <h2>A receipt anyone<br>can check</h2>
-        <p>Every receipt for a transaction on the ledger comes with a <code>verifyUrl</code>. It opens a page that says if the payment is valid, and saves it as a PDF with a QR code that leads back to that page. The page reads the ledger each time, so a link cannot show a made-up payment. <a href="https://lunice.gitbook.io/docs/how-to-use/everyone">How to check a payment</a></p>
+        <p>A page that says if a payment is valid, with a PDF to save.&nbsp;<button class="tip" type="button" popovertarget="tip-people" aria-label="How the page works">i</button> <a href="https://lunice.gitbook.io/docs/how-to-use/everyone">How to check a payment</a></p>
+        <div class="tip-box" id="tip-people" popover>Every receipt for a transaction on the ledger comes with a <code>verifyUrl</code> that opens the page. The PDF has a QR code that leads back to it. The page reads the ledger each time, so a link cannot show a made-up payment.</div>
       </div>
       <dl class="rows wide" data-reveal>
         <div class="row"><dt>green check</dt><dd>on the ledger, and it succeeded</dd></div>
@@ -224,7 +230,8 @@
       <div class="block-head" data-reveal>
         <p class="num">The loop</p>
         <h2>Wasit checks Lunice.<br>Lunice checks Wasit.</h2>
-        <p><i>Wasit</i> is Indonesian for referee. To test this service it pays for one request with a real cent and looks for the transfer on-chain. That payment is a Stellar transaction like any other, so Lunice writes a receipt for it.</p>
+        <p><i>Wasit</i>, Indonesian for referee, tests Lunice with a real payment.&nbsp;<button class="tip" type="button" popovertarget="tip-loop" aria-label="How they check each other">i</button></p>
+        <div class="tip-box" id="tip-loop" popover>Wasit pays for one request with a real cent and looks for the transfer on-chain. That payment is a Stellar transaction like any other, so Lunice writes a receipt for it.</div>
       </div>
       <dl class="rows wide" data-reveal>
         <div class="row"><dt>X402-01 … 05</dt><dd>the bill, read without paying</dd></div>

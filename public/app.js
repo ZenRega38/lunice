@@ -36,11 +36,12 @@ window.addEventListener("load", () => {
 const top = $("top");
 const heroCopy = document.querySelector(".hero-copy");
 const field = $("field");
+const oneColumn = matchMedia("(max-width: 860px)"); // the receipt is under the hero text there, so the text drifts up, away from it
 function onScroll() {
   const y = window.scrollY;
   top.classList.toggle("scrolled", y > 24);
   if (!calm && y < innerHeight * 1.2) {
-    heroCopy.style.transform = `translateY(${y * 0.12}px)`;
+    heroCopy.style.transform = `translateY(${y * (oneColumn.matches ? -0.14 : 0.12)}px)`;
     field.style.opacity = String(Math.max(0, 1 - y / (innerHeight * 0.9)));
   }
 }
@@ -65,6 +66,39 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && menuIsOpen()) { setMenu(false); burger.focus(); }
 });
 matchMedia("(max-width: 860px)").addEventListener("change", (e) => { if (!e.matches) setMenu(false); });
+
+// The round i buttons. The browser opens and closes the boxes on click; this puts each box by its button and adds hover.
+document.querySelectorAll(".tip").forEach((tip) => {
+  const box = $(tip.getAttribute("popovertarget"));
+  if (!box.showPopover) return;
+  let hovered = false;
+  let timer;
+  const place = () => {
+    const at = tip.getBoundingClientRect();
+    const left = at.left + at.width / 2 - box.offsetWidth / 2;
+    const below = at.bottom + 10;
+    box.style.left = `${Math.max(16, Math.min(left, document.documentElement.clientWidth - box.offsetWidth - 16))}px`;
+    box.style.top = `${below + box.offsetHeight > innerHeight - 8 ? Math.max(8, at.top - 10 - box.offsetHeight) : below}px`;
+  };
+  const enter = (e) => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(timer);
+    if (!box.matches(":popover-open")) { hovered = true; box.showPopover(); place(); }
+  };
+  const leave = (e) => {
+    if (e.pointerType === "mouse" && hovered) timer = setTimeout(() => box.hidePopover(), 160);
+  };
+  [tip, box].forEach((el) => { el.addEventListener("pointerenter", enter); el.addEventListener("pointerleave", leave); });
+  // A click on a box that hover opened keeps it open.
+  tip.addEventListener("click", (e) => { if (hovered) { e.preventDefault(); hovered = false; } });
+  box.addEventListener("toggle", (e) => {
+    const open = e.newState === "open";
+    tip.toggleAttribute("data-open", open);
+    if (open) place();
+    else hovered = false;
+  });
+  addEventListener("scroll", () => { if (box.matches(":popover-open")) box.hidePopover(); }, { passive: true });
+});
 
 const revealer = new IntersectionObserver(
   (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); revealer.unobserve(e.target); } }),

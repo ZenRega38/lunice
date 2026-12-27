@@ -111,7 +111,7 @@ h1 .line > span { display: inline-block; transform: translateY(105%); animation:
 @keyframes fade { to { opacity: 1; transform: none; } }
 .lede { max-width: 34em; margin: 32px 0 40px; color: var(--muted); }
 .lede code { color: var(--ink); }
-.actions { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .btn {
   display: inline-block; text-decoration: none;
   font: 500 15px/1 var(--mono);
@@ -123,10 +123,16 @@ h1 .line > span { display: inline-block; transform: translateY(105%); animation:
 .btn:hover { background: var(--stamp); color: var(--ink); }
 .btn.small { padding: 12px 20px; font-size: 14px; margin-top: 8px; }
 .btn[aria-busy="true"] { opacity: 0.6; cursor: progress; }
-.link-arrow { font-size: 15px; text-decoration: none; color: var(--muted); transition: color 0.3s; }
+.link-arrow { display: inline-block; padding: 16px 26px; font: 400 15px/1 var(--mono); text-decoration: none; color: var(--muted); transition: color 0.3s; }
 .link-arrow::after { content: " ↓"; display: inline-block; transition: transform 0.4s var(--ease); }
 .link-arrow:hover { color: var(--ink); }
 .link-arrow:hover::after { transform: translateY(3px); }
+
+/* the round i: the longer explanation, on hover or tap */
+.tip { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; vertical-align: -4px; border: 1px solid currentColor; border-radius: 50%; background: none; color: var(--muted); font: 500 12px/1 var(--mono); cursor: help; transition: color 0.3s, border-color 0.3s; }
+.tip::after { content: ""; position: absolute; inset: -12px -8px; }
+.tip:hover, .tip[data-open] { color: var(--stamp); }
+.tip-box { position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(340px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid var(--faint); border-radius: 10px; background: #15161a; color: var(--ink); font: 400 14px/1.55 var(--mono); box-shadow: 0 12px 40px rgb(0 0 0 / 0.5); }
 
 /* receipt prints line by line */
 .receipt { position: relative; margin: 8px 0 0; font-size: 13px; }
@@ -177,7 +183,7 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 /* live chart */
 .live { padding: clamp(64px, 9vw, 120px) 0; border-top: 1px solid var(--rule); display: grid; gap: 48px; }
 .live-head { display: grid; gap: 18px; max-width: 40em; }
-.live-head p:last-child { margin: 0; color: var(--muted); }
+.live-head p:not(.num) { margin: 0; color: var(--muted); }
 .stats { display: flex; flex-wrap: wrap; gap: 24px clamp(32px, 7vw, 112px); }
 .stats > div { display: grid; gap: 4px; }
 .stat { font: 600 clamp(40px, 5.4vw, 72px)/1 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
@@ -217,6 +223,7 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 .block-head { display: grid; gap: 18px; align-content: start; }
 .block-head p { margin: 0; color: var(--muted); max-width: 36em; }
 .block-head p.num { color: var(--stamp); }
+.block-head p a { white-space: nowrap; }
 .code { margin: 0; padding: 0 0 0 18px; border-left: 1px solid var(--rule); font-size: 13px; line-height: 1.75; overflow-x: auto; color: var(--ink); align-self: start; }
 .code .k { color: var(--stamp); }
 .code .s { color: var(--ok); }
@@ -234,7 +241,7 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 @media (max-width: 860px) {
   .hero, .block, .flow { grid-template-columns: minmax(0, 1fr); }
   .hero { min-height: 0; }
-  .stamp { right: -4px; top: 74px; width: 60%; }
+  .stamp { right: 0; top: 168px; width: min(42%, 220px); }
   .nav { display: none; }
   .burger, .menu { display: flex; }
   .hide-sm { display: none; }
@@ -283,4 +290,13 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
 
 @media (max-width: 359px) {
   .ticker { visibility: hidden; }
+}
+
+/* phones: the two hero actions are the same size, edge to edge; the second has no visible pill */
+@media (max-width: 520px) {
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+  .actions a { padding-inline: 0; font-size: 14px; white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .actions { grid-template-columns: 1fr; }
 }
