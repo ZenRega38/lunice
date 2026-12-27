@@ -64,7 +64,7 @@ x402 settles through Stellar Asset Contract transfers, which a plain payment fee
 {% endcolumn %}
 {% endcolumns %}
 
-<figure><img src=".gitbook/assets/verify-valid.png" alt="The verify page with a green check and the words Transaction valid"><figcaption><p>What a person sees when they open a receipt.</p></figcaption></figure>
+<figure><img src=".gitbook/assets/verify-scroll.gif" alt="The verify page with a green check, scrolling down to the receipt"><figcaption><p>What a person sees when they open a receipt.</p></figcaption></figure>
 
 {% hint style="info" %}
 The receipt is for the payment you asked about, not for the cent you paid Lunice. If Budi pays a coffee shop 5 USDC and the shop asks Lunice, the receipt shows those 5 USDC.
