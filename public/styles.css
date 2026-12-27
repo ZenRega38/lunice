@@ -111,7 +111,7 @@ h1 .line > span { display: inline-block; transform: translateY(105%); animation:
 @keyframes fade { to { opacity: 1; transform: none; } }
 .lede { max-width: 34em; margin: 32px 0 40px; color: var(--muted); }
 .lede code { color: var(--ink); }
-.actions { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .btn {
   display: inline-block; text-decoration: none;
   font: 500 15px/1 var(--mono);
@@ -123,7 +123,7 @@ h1 .line > span { display: inline-block; transform: translateY(105%); animation:
 .btn:hover { background: var(--stamp); color: var(--ink); }
 .btn.small { padding: 12px 20px; font-size: 14px; margin-top: 8px; }
 .btn[aria-busy="true"] { opacity: 0.6; cursor: progress; }
-.link-arrow { font-size: 15px; text-decoration: none; color: var(--muted); transition: color 0.3s; }
+.link-arrow { display: inline-block; padding: 16px 26px; font: 400 15px/1 var(--mono); text-decoration: none; color: var(--muted); transition: color 0.3s; }
 .link-arrow::after { content: " ↓"; display: inline-block; transition: transform 0.4s var(--ease); }
 .link-arrow:hover { color: var(--ink); }
 .link-arrow:hover::after { transform: translateY(3px); }
@@ -292,12 +292,11 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
   .ticker { visibility: hidden; }
 }
 
-/* phones: the two hero actions share the row evenly */
+/* phones: the two hero actions are the same size, edge to edge; the second has no visible pill */
 @media (max-width: 520px) {
-  .actions { flex-wrap: nowrap; justify-content: space-between; gap: 12px; }
-  .actions .btn, .actions .link-arrow { padding-block: 16px; font-size: 14px; white-space: nowrap; }
-  .actions .btn { padding-inline: 18px; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+  .actions a { padding-inline: 0; font-size: 14px; white-space: nowrap; }
 }
 @media (max-width: 359px) {
-  .actions { flex-direction: column; align-items: stretch; gap: 0; text-align: center; }
+  .actions { grid-template-columns: 1fr; }
 }
