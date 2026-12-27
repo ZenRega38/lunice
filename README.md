@@ -1,3 +1,19 @@
+<p align="center">
+  <a href="https://lunice.vercel.app"><img src="docs/gitbook/.gitbook/assets/cover.png" alt="Lunice. Did the payment really land?"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ZenRega38/lunice/actions/workflows/wasit.yml"><img src="https://github.com/ZenRega38/lunice/actions/workflows/wasit.yml/badge.svg?branch=main" alt="Wasit checks"></a>
+</p>
+
+<p align="center">
+  <a href="https://lunice.vercel.app"><b>Website</b></a> ·
+  <a href="https://lunice.gitbook.io/docs"><b>Docs</b></a> ·
+  <a href="https://lunice.vercel.app/verify/d0083806aaee79a542cc7b0db01820e324a3ca23b9a660927fc410af796dad46"><b>See a real receipt</b></a> ·
+  <a href="https://lunice.vercel.app/openapi.json"><b>OpenAPI</b></a> ·
+  <a href="https://lunice.vercel.app/llms.txt"><b>llms.txt</b></a>
+</p>
+
 # Lunice
 
 **Did the payment really land?** Receipts for agent payments on Stellar, sold over x402.
@@ -5,12 +21,41 @@
 Send a Stellar transaction hash and pay $0.01 in USDC. Lunice reads the ledger and returns a receipt that says
 `PAID`, `FAILED` or `NOT_FOUND`, with the ledger, the time it closed and every transfer inside it.
 
-- Live: https://lunice.vercel.app
-- Verify page: `https://lunice.vercel.app/verify/<hash>`, for people: is this payment valid, with a PDF receipt
-- Docs: https://lunice.gitbook.io/docs
-- API: `POST https://lunice.vercel.app/paid` · [openapi.json](https://lunice.vercel.app/openapi.json) · [llms.txt](https://lunice.vercel.app/llms.txt)
+<p align="center">
+  <a href="https://lunice.vercel.app"><img src="docs/images/landing.png" alt="The Lunice landing page with an example receipt" width="860"></a>
+</p>
 
 The name comes from *lunas*, Indonesian for "paid in full", the word a shopkeeper stamps on your receipt.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant A as Your agent
+    participant L as Lunice
+    participant S as Stellar
+    A->>L: POST /paid with a transaction hash
+    L-->>A: 402 and the price
+    A->>L: Same request, signed for $0.01 USDC
+    L->>S: Read the ledger
+    L-->>A: 200 and the receipt
+```
+
+A facilitator verifies and settles the payment. The [full flow](https://lunice.gitbook.io/docs/how-it-works/x402-flow)
+is in the docs.
+
+## A receipt anyone can check
+
+Every receipt for a transaction on the ledger has a `verifyUrl`: a free page that says if the payment is valid, with a
+PDF to save. The page reads the ledger itself, so a link cannot show a made-up payment.
+
+<p align="center">
+  <img src="docs/gitbook/.gitbook/assets/verify-scroll.gif" alt="The verify page scrolling from a green check to the receipt" width="720">
+</p>
+
+| Not a valid payment | Could not be checked just now | The PDF, with your name on it |
+| :---: | :---: | :---: |
+| <img src="docs/gitbook/.gitbook/assets/verify-invalid.gif" alt="Red cross: Transaction invalid" width="300"> | <img src="docs/gitbook/.gitbook/assets/verify-unknown.gif" alt="Yellow dash: Not verified yet" width="300"> | <img src="docs/gitbook/.gitbook/assets/receipt-pdf-brand.png" alt="A PDF receipt headed Example Coffee, powered by Lunice" width="130"> |
 
 ## Try it
 
